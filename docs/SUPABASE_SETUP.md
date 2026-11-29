@@ -48,31 +48,21 @@ not validate signed JWT issuance, browser login, PostgREST schema exposure or tw
 independent real API sessions. The advisor discrepancy remains unresolved and
 must not be reported as a clean security audit.
 
-## Optional browser account flow
+## Production LightDesign account flow
 
-Pinned `@supabase/supabase-js` now provides existing-account password sign-in,
-server-side `getUser` verification, Auth-event handling and session-local sign-out.
-The header uses only verified, non-anonymous user state. Tokens are held in memory;
-URL session detection and persistent sessions are disabled. Reload returns to
-guest. Signing out uses local scope to preserve other sessions in this shared
-project. The window's local layout keys also use the verified account ID.
+The Cloudflare Worker handles registration, password sign-in and password
+reset on the same-origin /api/account endpoint. Email codes verify the product
+session. The browser verifies the account before exposing owner-scoped cloud
+actions. Sessions are held in memory.
 
-The Vite build requires an externally supplied `ALD_SUPABASE_PUBLISHABLE_KEY` to
-enable this flow. The default build remains unconfigured; no actual key,
-password or token is committed. SDK and dialog tests use mocks and synthetic
-credentials. No live login, sign-up, email callback or cloud saving is established.
-Validation: the full local suite passed 217 tests with zero failures/skips.
-Focused checks cover registered/anonymous identity handling, stale verification,
-session-local sign-out, failed sign-out, password clearing and secret-shaped
-build-key rejection. The dependency audit reported zero vulnerabilities. The
-unconfigured production build passed with relative assets, canonical URL and
-CNAME retained, and server sources excluded. These are not live Auth results.
-References: [password sign-in](https://supabase.com/docs/reference/javascript/auth-signinwithpassword),
-[verified user lookup](https://supabase.com/docs/reference/javascript/auth-getuser),
-[session-local sign-out](https://supabase.com/docs/reference/javascript/auth-signout).
+The Cloudflare deployment builds with the shared Supabase public key from
+ALD_SUPABASE_PUBLISHABLE_KEY. Set the Worker bindings SUPABASE_URL,
+SUPABASE_PUBLISHABLE_KEY and ACCOUNT_LIMITER. Set ACCOUNT_SECRET and
+ACCOUNT_RPC_PROOF as Worker secrets. Apply the product account and verified
+session SQL alongside the cloud project storage SQL. Keep the shared project's
+global settings and the other products' schemas intact.
 
-Not complete: exposing the product schema through the Data API, live frontend Auth verification,
-product redirect allowlisting, manual cloud save/load, real-session API isolation,
-live Bot-acceptance verification and account layout persistence. Existing global
-Site URL and other products' schemas remain intact. Public client configuration
-must use a publishable key; private/service-role keys must never enter the app.
+Production sign-in was confirmed on November 28, 2026. Registration, recovery,
+cloud save and reopening still need independent production acceptance. The
+automated tests use synthetic identities and exercise the Worker and SDK
+contracts without production credentials.

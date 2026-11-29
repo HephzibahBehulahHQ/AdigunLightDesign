@@ -35,4 +35,4 @@ Implementation references: [Structured Outputs](https://developers.openai.com/ap
 Client, endpoint and loopback host tests cover the service contracts.
 Chrome verifies browser cancellation against a loopback HTTP probe.
 Live provider and production identity, persistent audit, and server
-deployment acceptance remain open. GitHub Pages serves the browser UI.
+deployment acceptance remain open. Cloudflare Workers serves the browser UI.

@@ -568,6 +568,11 @@ async function verifyOfflineStudio(browser) {
       await context.setOffline(true);
       await page.reload();
       assert.ok(await page.evaluate(() => Boolean(globalThis.navigator.serviceWorker.controller)), "the production studio reopens from its installed release offline");
+      await page.locator("#help-menu").click();
+      const guideUrl=await page.locator(".top-menu-dialog[open] a").getAttribute("href");
+      const guide=await page.evaluate(async url=>(await fetch(url)).text(),guideUrl);
+      assert.match(guide,/^# AdigunLightDesign help/,"the public guide is bundled and available offline");
+      await page.locator(".top-menu-dialog[open] .menu-dialog-close").click();
       await openMenu("project");
       await page.locator("#open-project").click();
       await page.locator("[data-open-saved]").filter({hasText:"Offline acceptance"}).click();

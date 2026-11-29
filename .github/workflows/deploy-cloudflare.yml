@@ -95,4 +95,8 @@ jobs:
           const deployedWorker = Buffer.from(await response.arrayBuffer());
           const builtWorker = await readFile("dist/service-worker.js");
           assert.deepEqual(deployedWorker, builtWorker, "the live offline worker must match this exact release");
+
+          const guide = await fetch(new URL("/assets/studio-guide.md", base), {cache:"no-store"});
+          assert.equal(guide.status, 200, "the public studio guide must load");
+          assert.deepEqual(Buffer.from(await guide.arrayBuffer()), await readFile("dist/assets/studio-guide.md"));
           NODE

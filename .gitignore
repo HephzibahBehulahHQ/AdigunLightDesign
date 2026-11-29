@@ -6,3 +6,14 @@ node_modules/
 /.npm-cache/
 .env
 .env.*
+!.env.example
+/outputs/
+/playwright-report/
+/test-results/
+/coverage/
+.dev.vars
+.dev.vars.*
+/.wrangler/
+*.pem
+*.pfx
+*.key

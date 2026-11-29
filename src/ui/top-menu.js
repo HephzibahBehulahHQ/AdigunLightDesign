@@ -2,7 +2,7 @@ import {escapeHtml as esc} from "./html.js";
 import {icon} from "./icons.js";
 import {supportedLocales,localeNames} from "../i18n.js";
 
-const HELP_DOCUMENT_URL="https://github.com/HephzibahBehulahHQ/AdigunLightDesign/blob/main/docs/HELP.md";
+const HELP_DOCUMENT_URL="./assets/studio-guide.md";
 
 export function topMenuMarkup({t,locale,saved,user=null}){
   const signedIn=Boolean(user?.id && user.is_anonymous===false);
