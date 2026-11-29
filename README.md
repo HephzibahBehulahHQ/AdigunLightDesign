@@ -1,47 +1,52 @@
 # AdigunLightDesign
 
-AdigunLightDesign is the unified color and lighting design studio from **Hephzibah Behulah → HB Elektroniker**.
+AdigunLightDesign is the browser-based color and lighting studio from
+**Hephzibah Behulah → HB Elektroniker**.
 
-The browser studio brings palette design, artistic lighting previsualization, virtual DMX, cue authoring, and exports together in one versioned project document. After the first online visit caches the release, the studio can reopen local projects offline.
+[Open the live studio](https://adigunlightdesign.hephzibahbehulah.com/).
+The site has one HTML entry point with two views, a public landing page and
+the editor. The landing page has three editable lighting samples and two
+recorded studio demos. The editor includes 20 room templates, 100 lighting
+looks, four virtual fixture profiles across five DMX modes, and four locale
+options (English, German, Yorùbá and Nigerian Pidgin).
 
-## Status
+Guest mode can edit, save locally and export projects. A cached release also
+supports offline editing. The production Account dialog uses the shared
+Supabase platform for LightDesign sign-in and email verification. The studio
+offers owner-scoped cloud project operations. Production sign-in was confirmed
+on November 28, 2026. Production cloud save and reopen still need end-to-end
+acceptance.
 
-[Open the live studio](https://adigunlightdesign.hephzibahbehulah.com/). The public landing page runs an interactive 3D preview and offers studio recordings and editable lighting samples. See [delivery evidence and open gates](docs/DELIVERY_PROGRESS.md) for the current release and [milestone acceptance](docs/MILESTONES.md) for the full scope.
+The editor combines palette tools, 2D design, artistic WebGL lighting, virtual
+DMX patching and cue playback in a versioned project document. Lux supports
+local suggestions and an optional service. Physical DMX, calibrated photometry
+and advanced interchange remain outside the verified release.
 
-## Local development
+## Development and release
 
-Install the pinned dependencies, then build. The generated `dist/` is served by
-a static web server; raw source now requires Vite bundling for the optional Auth SDK.
+Use Node.js 24 and the committed npm lockfile.
 
-```text
+```sh
 npm ci --ignore-scripts
+npm run lint
+npm run typecheck
 npm test
 npm run check
 npm run build
+npx playwright install chromium
 npm run verify:studio
 ```
 
-The GitHub Pages release workflow builds `dist/` from `main` and verifies the deployed files against their checksums. The browser acceptance runner uses Playwright Chromium and the built `dist/` for its offline test.
+Build before running browser acceptance because its offline test serves
+`dist/`. Successful main-branch CI triggers the production Cloudflare
+Worker deployment. The Worker serves the static build and handles the account
+API. See the [deployment guide](docs/DEPLOYMENT.md) for configuration.
 
 ## Documentation
 
-- [M0 audit](docs/M0_AUDIT.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Development](docs/DEVELOPMENT.md)
-- [Testing](docs/TESTING.md)
-- [Security](docs/SECURITY.md)
-- [Internationalization](docs/I18N.md)
-- [Color engine](docs/COLOR_ENGINE.md)
-- [Lighting engine](docs/LIGHTING_ENGINE.md)
-- [Virtual DMX](docs/DMX.md)
-- [Cue timeline](docs/TIMELINE.md)
-- [Export formats](docs/EXPORT_FORMATS.md)
-- [Lux action contract](docs/AI_TOOLS.md)
-- [Accessibility](docs/ACCESSIBILITY.md)
-
-## Integration status
-
-The public release supports Guest editing with local saves and downloads. Supabase account and cloud project adapters exist, with live authenticated verification pending. Lux has local suggestions and an optional service adapter, with live provider acceptance pending. Fixture output is virtual. Physical DMX, licensed GDTF catalog integration, and MVR interchange remain outside the verified release.
-
-The build includes the verified corporate logo from the shared design-system repository.
-
+- [Development](docs/DEVELOPMENT.md) and [testing](docs/TESTING.md)
+- [Security](docs/SECURITY.md) and [Supabase setup](docs/SUPABASE_SETUP.md)
+- [Studio guide](docs/HELP.md) and [accessibility](docs/ACCESSIBILITY.md)
+- [Export formats](docs/EXPORT_FORMATS.md) and [Lux provider](docs/LUX_PROVIDER.md)
+- [Milestone acceptance](docs/MILESTONES.md) and [delivery evidence](docs/DELIVERY_PROGRESS.md)

@@ -13,7 +13,7 @@ test("top menu preserves requested order and treats anonymous or absent sessions
   assert.ok(!topMenuMarkup({...options,saved:false}).includes("Saved locally"));
   for(const code of ["en","de","yo","pcm"])assert.ok(html.includes(`value="${code}"`));
 });
-test("Help opens the current project guide from main",()=>{
+test("Help opens the bundled public studio guide",()=>{
   const controls=new Map(["account-menu","settings-menu","search-menu","help-menu"].map(id=>[`#${id}`,{
     setAttribute(){},addEventListener(){},getBoundingClientRect(){return {left:10,right:90,top:0,bottom:30};}
   } ]));let dialog;
@@ -29,7 +29,7 @@ test("Help opens the current project guide from main",()=>{
   };
   bindTopMenu({documentRef,project:createStudioMoodProject(),t:key=>translate("en",key),onSelect:()=>{}});
   controls.get("#help-menu").onclick();
-  assert.ok(dialog.innerHTML.includes('href="https://github.com/HephzibahBehulahHQ/AdigunLightDesign/blob/main/docs/HELP.md"'));
+  assert.ok(dialog.innerHTML.includes('href="./assets/studio-guide.md"'));
 });
 test("local search is bounded and reads project names without modifying or executing them",()=>{
   const project=createStudioMoodProject();project.fixtures[0].name="<script>studio</script>";const before=JSON.stringify(project);

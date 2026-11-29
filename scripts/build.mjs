@@ -21,7 +21,7 @@ const contentSecurityPolicy={
 await build({configFile:false,base:"./",publicDir:false,plugins:[contentSecurityPolicy],define:{__ALD_SUPABASE_PUBLISHABLE_KEY__:JSON.stringify(publishableKey)},build:{outDir:"dist",emptyOutDir:true,sourcemap:false}});
 cpSync("public/assets/corporate","dist/assets/corporate",{recursive:true});
 cpSync("public/demos","dist/demos",{recursive:true});
-cpSync("CNAME","dist/CNAME");
+cpSync("docs/HELP.md","dist/assets/studio-guide.md");
 const offlineFiles = ["index.html", ...readdirSync("dist/assets", {recursive:true, withFileTypes:true})
   .filter(entry => entry.isFile())
   .map(entry => relative("dist", join(entry.parentPath, entry.name)).split(sep).join("/"))].sort();

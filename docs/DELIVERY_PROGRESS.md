@@ -156,12 +156,7 @@ touch-enabled viewport. Both sessions reported zero uncaught page errors.
   the actual starter palette PDF with matching swatch colors. Adobe import,
   advanced interchange, licensed catalog coverage and physical fixture
   transport remain unverified.
-- **M6 and M8:** Production shows Guest mode. Signed-in cloud save/reopen,
-  account isolation, and live Lux actions need configured services and real
-  test identities. The Pages workflow reads the Supabase publishable key from
-  `ALD_SUPABASE_PUBLISHABLE_KEY`. Assistive technology, production security
-  acceptance, and frame rates on representative hardware remain open. Chrome
-  measurements cover device scale, unchanged frames and context recovery.
+- **M6 and M8:** Production Guest editing and sign-in are available. The owner confirmed sign-in on November 28, 2026. Cloud save and reopen, two-account API isolation, and live Lux actions still need production acceptance. Broader assistive technology, production security acceptance and representative hardware performance remain open. Chrome measurements cover device scale, unchanged frames and context recovery.
 
 On November 22, the full studio suite passed on Windows using Microsoft Edge
 158.0.4370.33 against commit `61287cd`. It exercised the seven named desktop
