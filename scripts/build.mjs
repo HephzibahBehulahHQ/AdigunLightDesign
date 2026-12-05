@@ -19,6 +19,7 @@ const contentSecurityPolicy={
   }
 };
 await build({configFile:false,base:"./",publicDir:false,plugins:[contentSecurityPolicy],define:{__ALD_SUPABASE_PUBLISHABLE_KEY__:JSON.stringify(publishableKey)},build:{outDir:"dist",emptyOutDir:true,sourcemap:false}});
+cpSync("public/.well-known","dist/.well-known",{recursive:true});
 cpSync("public/assets/corporate","dist/assets/corporate",{recursive:true});
 cpSync("public/demos","dist/demos",{recursive:true});
 cpSync("docs/HELP.md","dist/assets/studio-guide.md");
