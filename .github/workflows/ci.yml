@@ -2,7 +2,13 @@ name: Validate static core
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -26,5 +32,6 @@ jobs:
         with:
           name: studio-acceptance-${{ github.sha }}
           path: outputs/studio-acceptance-*.png
+          retention-days: 1
           if-no-files-found: warn
 
