@@ -22,3 +22,39 @@
 .studio-route .studio-footer .product-company-links::-webkit-scrollbar{display:none}
 .studio-route .studio-footer .product-company-links a{font-size:10px;line-height:15px}
 .studio-route .topbar .brand-lockup::after{display:none}
+
+.mobile-panel-launchers,.mobile-panel-close{display:none}
+@media(max-width:1099px){
+ body.studio-route{height:100dvh;overflow:hidden}
+ .studio-route .studio-shell{height:100dvh;min-height:0;overflow:hidden;grid-template-rows:44px 44px minmax(0,1fr) 38px}
+ .studio-route .topbar .top-menu-button{width:44px;min-width:44px;height:44px;padding:8px}
+ .studio-route .module-nav{height:44px;min-height:44px;overflow-x:auto;flex-wrap:nowrap}
+ .mobile-panel-launchers{display:flex;flex:none;gap:3px}.mobile-panel-launchers button{min-height:44px;min-width:44px;padding:6px}
+ .studio-route .editor-layout{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:34px minmax(100px,1fr) minmax(100px,26%);height:100%;max-height:100%;min-height:0;overflow:hidden;padding:4px;gap:4px}
+ .studio-route .work-area{display:contents}
+ .studio-route .workspace-tabs{grid-column:1;grid-row:1;margin:0;min-width:0}
+ .studio-route .scene-preview{grid-column:1;grid-row:2;margin:0;min-height:0;min-width:0}
+ .studio-route .lower-workspace{grid-column:1;grid-row:3;margin:0;min-height:0;overflow:auto;display:block}
+ .studio-route .lower-workspace>.timeline{min-height:140px;height:auto;overflow:auto}
+ .studio-route .editor-layout>.left-rail,.studio-route .editor-layout>.inspector{display:none;position:absolute;top:0;bottom:0;width:min(310px,88%);max-height:100%;min-height:0;overflow-y:auto;z-index:50;grid-area:auto;background:var(--panel)}
+ .studio-route .left-rail{left:0}.studio-route .inspector{right:0}
+ .studio-route [data-mobile-panel="tools"] .editor-layout>.left-rail,.studio-route [data-mobile-panel="properties"] .editor-layout>.inspector{display:flex;flex-direction:column}
+ .mobile-panel-close{display:block;position:sticky;top:0;align-self:flex-end;min-width:44px;min-height:44px;flex:none;z-index:1}
+ .studio-route .topbar .product-lockup{display:none}
+}
+@media(max-width:600px){
+ .studio-route .studio-shell{grid-template-rows:90px 44px minmax(0,1fr) 38px}
+ .studio-route .topbar{height:90px;min-height:90px;display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:44px 44px;gap:2px;padding:0 6px}
+ .studio-route .topbar .product-company-identity{justify-content:center;gap:10px;width:100%}
+ .studio-route .topbar .corporate-mark{width:56px!important;height:28px}
+ .studio-route .topbar .product-company-brands a{min-width:34px;height:40px;font-size:17px}
+ .studio-route .topbar .utility-controls{justify-self:end;margin:0;gap:5px}
+}
+@media(max-width:1099px){
+ .studio-route .inspector .lux-panel.is-docked:not(.is-dock-expanded){height:auto!important;min-height:112px;flex:none!important}
+ .studio-route .inspector .lux-panel.is-docked:not(.is-dock-expanded) .bot-window-body{overflow:visible;flex:none}
+}
+@media(max-width:1099px){
+ .studio-route .inspector .lux-panel.is-docked.is-dock-expanded{height:auto!important;min-height:360px;flex:none!important}
+ .studio-route .inspector .lux-panel.is-docked.is-dock-expanded .bot-window-body{max-height:none;overflow:visible;flex:none}
+}

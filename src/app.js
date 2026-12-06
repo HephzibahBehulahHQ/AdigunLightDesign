@@ -1100,7 +1100,27 @@ function render() {
   showGuestAccess();
 }
 
+let mobilePanel = null;
+function bindMobilePanels() {
+  const shell=document.querySelector(".studio-shell");
+  const labels={en:["Tools","Properties","Close panel"],de:["Werkzeuge","Eigenschaften","Panel schließen"],yo:["Àwọn irinṣẹ́","Àwọn ànímọ́","Pa pánẹ́lì"],pcm:["Tools","Properties","Close panel"]}[preferences.locale]??["Tools","Properties","Close panel"];
+  const nav=document.querySelector(".module-nav");
+  nav.insertAdjacentHTML("afterbegin",`<div class="mobile-panel-launchers"><button type="button" data-mobile-panel="tools">${labels[0]}</button><button type="button" data-mobile-panel="properties">${labels[1]}</button></div>`);
+  for(const [key,selector] of [["tools",".left-rail"],["properties",".inspector"]]) {
+    const panel=document.querySelector(selector); panel.id=`mobile-panel-${key}`;
+    panel.insertAdjacentHTML("afterbegin",`<button type="button" class="mobile-panel-close" aria-label="${labels[2]}">×</button>`);
+    panel.querySelector(".mobile-panel-close").onclick=()=>{mobilePanel=null;sync();};
+  }
+  function sync() {
+    shell.dataset.mobilePanel=mobilePanel??"";
+    document.querySelectorAll("button[data-mobile-panel]").forEach(button=>{button.setAttribute("aria-expanded",String(button.dataset.mobilePanel===mobilePanel));button.setAttribute("aria-controls",`mobile-panel-${button.dataset.mobilePanel}`);});
+  }
+  document.querySelectorAll("button[data-mobile-panel]").forEach(button=>button.onclick=()=>{mobilePanel=mobilePanel===button.dataset.mobilePanel?null:button.dataset.mobilePanel;sync();document.querySelector(`#mobile-panel-${mobilePanel} .mobile-panel-close`)?.focus();});
+  shell.addEventListener("keydown",event=>{if(event.key==="Escape"&&mobilePanel&&!document.querySelector(":popover-open")){const previous=mobilePanel;mobilePanel=null;sync();document.querySelector(`[data-mobile-panel="${previous}"]`)?.focus();}});
+  sync();
+}
 function bind() {
+  bindMobilePanels();
   const corporateMark=document.querySelector(".topbar .corporate-mark");
   const brandFallback=corporateMark.nextElementSibling;
   const showBrandName=()=>{
