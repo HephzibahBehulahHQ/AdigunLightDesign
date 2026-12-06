@@ -27,6 +27,13 @@ async function verifyAccessibility(page, screen) {
 }
 
 async function verifyUtilityControls(page) {
+  for (const brand of ["Elektroniker","Trading","AI","Evangelist","Politics"]) {
+    const link=page.locator(".topbar").getByRole("link",{name:brand,exact:true});
+    assert.equal(await link.isVisible(),true,`${brand} remains visible beside the corporate mark`);
+    assert.equal(await link.getAttribute("href"),`https://hephzibahbehulah.com/products?brand=${brand}`);
+  }
+  assert.equal(await page.locator(".studio-footer .product-company-links a").count(),9,"all official company/contact/social destinations remain available");
+
   const menu = page.locator(".topbar .top-menu");
   const controls = menu.locator(".top-menu-button");
   const viewport = await page.evaluate(() => globalThis.innerWidth);
@@ -604,7 +611,7 @@ async function verifyShaderFailure(browser, rootUrl) {
     await page.goto(rootUrl);
     await page.locator("[data-preview-fallback]").waitFor();
     assert.equal(await page.locator(".marketing-demos video").count(), 2, "studio recordings remain available if shaders fail");
-    await page.getByRole("link",{name:/Go to the Studio/}).first().click();
+    await page.getByRole("link",{name:/Open Studio/}).first().click();
     await page.locator(".webgl-unavailable").waitFor();
     assert.equal(await page.locator("#export-viewport").isDisabled(), true, "the failed preview cannot export a PNG");
     assert.equal(await page.locator("#project-name").isEditable(), true, "the studio remains editable after shader failure");
@@ -746,7 +753,7 @@ try {
   await verifyAccessibility(page, "desktop landing page");
   await page.screenshot({path:resolve("outputs/landing-page-1440x900.png"),fullPage:true});
   await page.setViewportSize({width:1754,height:878});
-  await page.getByRole("link",{name:/Go to the Studio/}).first().click();
+  await page.getByRole("link",{name:/Open Studio/}).first().click();
   await page.waitForURL(/#AdigunStudio$/);
   await page.locator("body.studio-route").waitFor();
   assert.equal(await page.evaluate(()=>globalThis.studioRendererStarts),1,"opening the studio initializes its WebGL renderer once");
@@ -754,7 +761,7 @@ try {
   await page.locator(".marketing-home").waitFor();
   assert.equal(await page.locator('[data-landing-look="cyan-modern"]').getAttribute("aria-pressed"),"true",
     "returning to the landing page preserves the selected preview look");
-  await page.getByRole("link",{name:/Go to the Studio/}).first().click();
+  await page.getByRole("link",{name:/Open Studio/}).first().click();
   await page.locator("body.studio-route").waitFor();
   assert.equal(await page.evaluate(()=>globalThis.studioRendererStarts),2,"reopening the studio recreates its released renderer");
   await verifyUtilityControls(page);
@@ -1868,7 +1875,7 @@ try {
   assert.equal(await touchPage.locator(".marketing-home").isVisible(),true,"the marketing page loads at a mobile viewport");
   await verifyAccessibility(touchPage, "phone landing page");
   assert.equal(await touchPage.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth),true,"the mobile landing page has no horizontal overflow");
-  await touchPage.getByRole("link",{name:/Go to the Studio/}).first().tap();
+  await touchPage.getByRole("link",{name:/Open Studio/}).first().tap();
   await touchPage.locator("body.studio-route").waitFor();
   assert.equal(await touchPage.locator(".studio-shell").isVisible(),true,"the studio CTA works on touch screens");
   await verifyAccessibility(touchPage, "phone studio");
