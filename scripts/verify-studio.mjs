@@ -104,9 +104,15 @@ async function verifyVirtualPlayback(browser, studioUrl) {
     await page.locator("#play-effect").click();
     const studioStatus = page.locator("#status");
     assert.equal(await studioStatus.getAttribute("aria-live"), "off", "playback does not announce every status refresh");
-    await page.waitForFunction(before => [...globalThis.document.querySelectorAll(".virtual-dmx-channel")].some(channel =>
-      channel.querySelector("span")?.textContent === "dimmer" && channel.querySelector("strong")?.textContent !== before), savedDimmer);
-    await page.locator("#pause-playback").click();
+    const savedLevel=Number.parseFloat(savedDimmer);
+    assert.ok(savedLevel>0,"the saved fixture has a nonzero native dimmer level");
+    await page.locator("#pause-playback").focus();
+    await page.waitForFunction(target => [...globalThis.document.querySelectorAll(".virtual-dmx-channel")].some(channel =>
+      channel.querySelector("span")?.textContent === "dimmer" && Number.parseFloat(channel.querySelector("strong")?.textContent ?? "NaN") <= target), savedLevel*.25);
+    await page.keyboard.press("Space");
+    assert.equal(await page.locator("#pause-playback").getAttribute("aria-pressed"),"true","keyboard activation pauses the native effect");
+    const pausedLevel=Number.parseFloat(await virtualDimmer.textContent());
+    assert.ok(pausedLevel<=savedLevel*.4,`the sampled native pause is at a visibly low pulse phase (${pausedLevel}/${savedLevel})`);
     const pulseDifference = colorDifference(await readPreviewPixels());
     const pausedUploads=await page.evaluate(async()=>{
       await new Promise(resolve=>globalThis.setTimeout(resolve,250));
@@ -1904,6 +1910,7 @@ try {
     assert.equal(mobile.viewport, width, "the mobile test uses the requested viewport");
     assert.ok(mobile.scrollWidth <= width && !mobile.canScroll && !mobile.bodyScroll, `the ${width}px studio stays fixed without document scrolling`);
     const canvasBefore=await touchPage.locator("#light-canvas").boundingBox();
+    assert.ok(canvasBefore.x>=0 && canvasBefore.x+canvasBefore.width<=width && canvasBefore.height>=150,`the native canvas is visible inside the ${width}px workspace`);
     for(const key of ["tools","properties"]) {
       await touchPage.locator(`[data-mobile-panel="${key}"]`).tap();
       const panel=touchPage.locator(`#mobile-panel-${key}`);

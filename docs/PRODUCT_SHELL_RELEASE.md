@@ -13,3 +13,5 @@ Both surfaces expose the same nine official company/contact/social destinations.
 Required exact-head CI and actual release/live acceptance are separate gates; a local build is not publication evidence.
 
 The full native Chromium verifier passes after adding real phone Tools/Properties drawers and 44px utility targets. Native desktop viewport proportions, save/reload/import/export, palette, fixture/timeline edits, command menus, accessibility and mobile assistant settings remain checked. Header geometry uses two compact rows on phones; the canvas and footer remain fixed while the original panels scroll internally.
+
+Final expanded Chromium/WebKit320/390/1280/1920/2048 actual canvas bounds and screenshots pass. Phone playback and surface-paint controls occupy separate rows. The complete native verifier passes with the same rendered-pulse/restored-light pixel thresholds: the test waits for a genuinely low native DMX phase and activates the native Pause button by keyboard, avoiding sampling a near-identical peak under load. No model, time, quality or threshold is modified.
