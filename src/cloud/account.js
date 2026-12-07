@@ -4,12 +4,12 @@ export const sharedSupabaseUrl="https://fqcbfnktdvqojyezxeis.supabase.co";
 export function createAccount({publishableKey="",clientFactory,fetchImpl=globalThis.fetch}={}){
   if(publishableKey && !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey))throw new Error("A frontend publishable key is required.");
   if(publishableKey && typeof clientFactory!=="function")throw new Error("An Auth client factory is required.");
-  const listeners=new Set();let user=null,generation=0,disposed=false,pending=null;
-  const client=publishableKey ? clientFactory(sharedSupabaseUrl,publishableKey,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}}) : null;
-  async function request(payload){
+  const listeners=new Set();let user=null,generation=0,disposed=false,pending=null,authRevision=0,restoring=null,restoreController=null,activeToken="",registeredTimer=null,registeredDeadline=0,sessionEnded=false;
+  const client=publishableKey ? clientFactory(sharedSupabaseUrl,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}) : null;
+  async function request(payload,signal){
     const response=await fetchImpl("/api/account",{
       method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)
+      body:JSON.stringify(payload),signal:signal ?? AbortSignal.timeout(15000)
     });
     const result=await response.json().catch(()=>null);
     if(!response.ok || !result)throw new Error({
@@ -42,17 +42,62 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     })();pending=operation;
     void operation.finally(()=>{if(pending===operation)pending=null;});return operation;
   }
+  function cancelRestoration(){authRevision++;restoreController?.abort();restoreController=null;restoring=null;}
+  function clearIdentity(ended=false){
+    clearTimeout(registeredTimer);registeredDeadline=0;activeToken="";sessionEnded=ended;
+    generation++;pending=null;if(user){user=null;emit();}
+  }
+  function armSession(remainingMs,requestedAt,reset=false){
+    if(!Number.isInteger(remainingMs)||remainingMs<=0||remainingMs>43200000)throw new Error("authUnavailable");
+    const deadline=requestedAt+remainingMs;
+    registeredDeadline=reset||!registeredDeadline?deadline:Math.min(registeredDeadline,deadline);
+    sessionEnded=false;clearTimeout(registeredTimer);
+    const expected=registeredDeadline;
+    registeredTimer=setTimeout(()=>{if(registeredDeadline!==expected)return;cancelRestoration();clearIdentity(true);},Math.max(0,registeredDeadline-Date.now()));
+    registeredTimer?.unref?.();
+  }
+  function restoreSession(){
+    if(!client||disposed)return Promise.resolve(null);
+    if(restoring)return restoring;
+    const revision=authRevision,requestedAt=Date.now(),controller=new AbortController();restoreController=controller;
+    const timer=setTimeout(()=>controller.abort(),15000);timer?.unref?.();
+    const operation=(async()=>{
+      try{
+        const result=await request({step:"session"},controller.signal);
+        if(disposed||revision!==authRevision)return null;
+        if(result.step==="signed-out"){clearIdentity(Boolean(user||registeredDeadline));return null;}
+        if(result.step!=="signed-in"||typeof result.session?.access_token!=="string"||typeof result.session?.refresh_token!=="string")throw new Error("authUnavailable");
+        if(!Number.isInteger(result.remainingMs)||result.remainingMs<=0||result.remainingMs>43200000)throw new Error("authUnavailable");
+        if(activeToken!==result.session.access_token){
+          const installed=await client.auth.setSession(result.session);
+          if(installed.error)throw new Error("authUnavailable");
+          if(disposed||revision!==authRevision)return null;
+          activeToken=result.session.access_token;
+        }
+        armSession(result.remainingMs,requestedAt);
+        const identity=await verify();
+        if(disposed||revision!==authRevision)return null;
+        if(!identity){clearIdentity(true);return null;}
+        return identity;
+      }catch{if(!disposed&&revision===authRevision)clearIdentity(true);throw new Error("authUnavailable");}
+      finally{clearTimeout(timer);if(restoreController===controller)restoreController=null;}
+    })();restoring=operation;
+    void operation.finally(()=>{if(restoring===operation)restoring=null;}).catch(()=>{});return operation;
+  }
+  async function requireIdentity(){
+    let identity;try{identity=await restoreSession();}catch{ /* Unverified cloud access stays denied. */ }
+    if(!identity)throw new Error("authRequired");return identity;
+  }
   const subscription=client?.auth.onAuthStateChange((event,session)=>{
     if(disposed)return;
     generation++;pending=null;
-    if(event==="SIGNED_OUT" || !session){if(user){user=null;emit();}}
-    else setTimeout(()=>{void verify();},0);
+    if(event==="SIGNED_OUT" || !session)clearIdentity(Boolean(user||registeredDeadline));
+    else setTimeout(()=>{if(registeredDeadline>Date.now()&&activeToken)void verify();},0);
   }).data.subscription;
   const projects=typeof client?.schema==="function" ? createCloudProjectStore({
     client,
     async withUser(operation){
-      const identity=await verify();
-      if(!identity) throw new Error("authRequired");
+      const identity=await requireIdentity();
       const version=generation;
       const result=await operation(identity.id);
       if(disposed || generation!==version || user?.id!==identity.id) throw new Error("cloudSessionChanged");
@@ -63,19 +108,27 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     projects,
     get configured(){return client!==null;},
     get user(){return user ? {...user} : null;},
+    get sessionEnded(){return sessionEnded;},
+    restoreSession,
     subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
     async begin(mode,email,password){
       if(!client || disposed)throw new Error("authUnavailable");
+      cancelRestoration();
       const result=await request({step:"begin",mode,email:email.trim(),password});
       if(result.step!=="verify")throw new Error("authUnavailable");
     },
     async verifyCode(code){
       if(!client || disposed)throw new Error("authUnavailable");
+      cancelRestoration();const requestedAt=Date.now();
       const result=await request({step:"verify",code:code.trim()});
       if(result.step==="signed-in"){
         if(typeof result.session?.access_token!=="string" || typeof result.session?.refresh_token!=="string")throw new Error("authUnavailable");
+        if(!Number.isInteger(result.remainingMs)||result.remainingMs<=0||result.remainingMs>43200000)throw new Error("authUnavailable");
         const session=await client.auth.setSession(result.session);
-        if(session.error || !await verify())throw new Error("authSignInFailed");
+        activeToken=result.session.access_token;
+        if(session.error)throw new Error("authSignInFailed");
+        armSession(result.remainingMs,requestedAt,true);
+        if(!await verify())throw new Error("authSignInFailed");
       }else if(result.step==="password-reset" && user){
         await this.signOut();
       }else if(result.step!=="registered" && result.step!=="password-reset")throw new Error("authUnavailable");
@@ -88,10 +141,13 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     },
     async signOut(){
       if(!client || disposed)return;
+      cancelRestoration();
       let result;try{result=await client.auth.signOut({scope:"local"});}catch{throw new Error("authSignOutFailed");}
-      if(result.error)throw new Error("authSignOutFailed");generation++;user=null;emit();
+      if(result.error)throw new Error("authSignOutFailed");
+      const cleared=await request({step:"sign-out"});if(cleared.step!=="signed-out")throw new Error("authSignOutFailed");
+      clearIdentity(true);
     },
-    async requireUser(){const verified=await verify();if(!verified)throw new Error("authRequired");return verified;},
-    dispose(){disposed=true;generation++;subscription?.unsubscribe();client?.auth.stopAutoRefresh();listeners.clear();user=null;}
+    requireUser:requireIdentity,
+    dispose(){disposed=true;cancelRestoration();clearTimeout(registeredTimer);generation++;subscription?.unsubscribe();client?.auth.stopAutoRefresh();listeners.clear();user=null;}
   };
 }
