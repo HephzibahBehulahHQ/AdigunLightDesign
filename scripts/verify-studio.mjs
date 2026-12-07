@@ -27,6 +27,13 @@ async function verifyAccessibility(page, screen) {
 }
 
 async function verifyUtilityControls(page) {
+  for (const brand of ["Elektroniker","Trading","AI","Evangelist","Politics"]) {
+    const link=page.locator(".topbar").getByRole("link",{name:brand,exact:true});
+    assert.equal(await link.isVisible(),true,`${brand} remains visible beside the corporate mark`);
+    assert.equal(await link.getAttribute("href"),`https://hephzibahbehulah.com/products?brand=${brand}`);
+  }
+  assert.equal(await page.locator(".studio-footer .product-company-links a").count(),9,"all official company/contact/social destinations remain available");
+
   const menu = page.locator(".topbar .top-menu");
   const controls = menu.locator(".top-menu-button");
   const viewport = await page.evaluate(() => globalThis.innerWidth);
@@ -97,9 +104,15 @@ async function verifyVirtualPlayback(browser, studioUrl) {
     await page.locator("#play-effect").click();
     const studioStatus = page.locator("#status");
     assert.equal(await studioStatus.getAttribute("aria-live"), "off", "playback does not announce every status refresh");
-    await page.waitForFunction(before => [...globalThis.document.querySelectorAll(".virtual-dmx-channel")].some(channel =>
-      channel.querySelector("span")?.textContent === "dimmer" && channel.querySelector("strong")?.textContent !== before), savedDimmer);
-    await page.locator("#pause-playback").click();
+    const savedLevel=Number.parseFloat(savedDimmer);
+    assert.ok(savedLevel>0,"the saved fixture has a nonzero native dimmer level");
+    await page.locator("#pause-playback").focus();
+    await page.waitForFunction(target => [...globalThis.document.querySelectorAll(".virtual-dmx-channel")].some(channel =>
+      channel.querySelector("span")?.textContent === "dimmer" && Number.parseFloat(channel.querySelector("strong")?.textContent ?? "NaN") <= target), savedLevel*.25);
+    await page.keyboard.press("Space");
+    assert.equal(await page.locator("#pause-playback").getAttribute("aria-pressed"),"true","keyboard activation pauses the native effect");
+    const pausedLevel=Number.parseFloat(await virtualDimmer.textContent());
+    assert.ok(pausedLevel<=savedLevel*.4,`the sampled native pause is at a visibly low pulse phase (${pausedLevel}/${savedLevel})`);
     const pulseDifference = colorDifference(await readPreviewPixels());
     const pausedUploads=await page.evaluate(async()=>{
       await new Promise(resolve=>globalThis.setTimeout(resolve,250));
@@ -604,7 +617,7 @@ async function verifyShaderFailure(browser, rootUrl) {
     await page.goto(rootUrl);
     await page.locator("[data-preview-fallback]").waitFor();
     assert.equal(await page.locator(".marketing-demos video").count(), 2, "studio recordings remain available if shaders fail");
-    await page.getByRole("link",{name:/Go to the Studio/}).first().click();
+    await page.getByRole("link",{name:/Open Studio/}).first().click();
     await page.locator(".webgl-unavailable").waitFor();
     assert.equal(await page.locator("#export-viewport").isDisabled(), true, "the failed preview cannot export a PNG");
     assert.equal(await page.locator("#project-name").isEditable(), true, "the studio remains editable after shader failure");
@@ -746,7 +759,7 @@ try {
   await verifyAccessibility(page, "desktop landing page");
   await page.screenshot({path:resolve("outputs/landing-page-1440x900.png"),fullPage:true});
   await page.setViewportSize({width:1754,height:878});
-  await page.getByRole("link",{name:/Go to the Studio/}).first().click();
+  await page.getByRole("link",{name:/Open Studio/}).first().click();
   await page.waitForURL(/#AdigunStudio$/);
   await page.locator("body.studio-route").waitFor();
   assert.equal(await page.evaluate(()=>globalThis.studioRendererStarts),1,"opening the studio initializes its WebGL renderer once");
@@ -754,7 +767,7 @@ try {
   await page.locator(".marketing-home").waitFor();
   assert.equal(await page.locator('[data-landing-look="cyan-modern"]').getAttribute("aria-pressed"),"true",
     "returning to the landing page preserves the selected preview look");
-  await page.getByRole("link",{name:/Go to the Studio/}).first().click();
+  await page.getByRole("link",{name:/Open Studio/}).first().click();
   await page.locator("body.studio-route").waitFor();
   assert.equal(await page.evaluate(()=>globalThis.studioRendererStarts),2,"reopening the studio recreates its released renderer");
   await verifyUtilityControls(page);
@@ -1868,7 +1881,7 @@ try {
   assert.equal(await touchPage.locator(".marketing-home").isVisible(),true,"the marketing page loads at a mobile viewport");
   await verifyAccessibility(touchPage, "phone landing page");
   assert.equal(await touchPage.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth),true,"the mobile landing page has no horizontal overflow");
-  await touchPage.getByRole("link",{name:/Go to the Studio/}).first().tap();
+  await touchPage.getByRole("link",{name:/Open Studio/}).first().tap();
   await touchPage.locator("body.studio-route").waitFor();
   assert.equal(await touchPage.locator(".studio-shell").isVisible(),true,"the studio CTA works on touch screens");
   await verifyAccessibility(touchPage, "phone studio");
@@ -1883,7 +1896,8 @@ try {
       return {
         viewport: globalThis.innerWidth,
         scrollWidth: shell.scrollWidth,
-        canScroll: shell.scrollHeight > shell.clientHeight && globalThis.getComputedStyle(shell).overflowY === "auto",
+        canScroll: shell.scrollHeight > shell.clientHeight + 1,
+        bodyScroll:doc.documentElement.scrollHeight > globalThis.innerHeight + 1,
         headerBottom: bounds(".topbar").bottom,
         navTop: bounds(".module-nav").top,
         inspectorBottom: bounds(".inspector").bottom,
@@ -1894,10 +1908,23 @@ try {
       };
     });
     assert.equal(mobile.viewport, width, "the mobile test uses the requested viewport");
-    assert.ok(mobile.scrollWidth <= width && mobile.canScroll, `the ${width}px studio scrolls vertically without spilling horizontally`);
+    assert.ok(mobile.scrollWidth <= width && !mobile.canScroll && !mobile.bodyScroll, `the ${width}px studio stays fixed without document scrolling`);
+    const canvasBefore=await touchPage.locator("#light-canvas").boundingBox();
+    assert.ok(canvasBefore.x>=0 && canvasBefore.x+canvasBefore.width<=width && canvasBefore.height>=150,`the native canvas is visible inside the ${width}px workspace`);
+    for(const key of ["tools","properties"]) {
+      await touchPage.locator(`[data-mobile-panel="${key}"]`).tap();
+      const panel=touchPage.locator(`#mobile-panel-${key}`);
+      assert.equal(await panel.isVisible(),true,`${key} drawer opens at ${width}px`);
+      const rect=await panel.boundingBox();
+      assert.ok(rect.x>=0&&rect.x+rect.width<=width&&rect.y+rect.height<=844-38,`${key} controls stay inside the fixed workspace`);
+      assert.equal(await panel.evaluate(node=>["auto","scroll"].includes(globalThis.getComputedStyle(node).overflowY)),true,`${key} controls remain internally scrollable`);
+      await panel.locator(".mobile-panel-close").tap();
+      assert.equal(await panel.isVisible(),false,`${key} drawer closes`);
+    }
+    assert.deepEqual(await touchPage.locator("#light-canvas").boundingBox(),canvasBefore,"opening panels does not shift the native canvas");
     assert.ok(mobile.headerBottom <= mobile.navTop && mobile.inspectorBottom <= mobile.footerTop, `header and footer do not cover editor controls at ${width}px`);
     assert.ok(mobile.toolbarRight <= width && mobile.timelineRight <= width, `fullscreen and timeline controls stay reachable at ${width}px`);
-    if (width > 670) assert.equal(mobile.railFits, true, `tablet palette controls fit the left rail at ${width}px`);
+    
   }
   for (const [width,height] of [[740,360],[844,390],[1024,500]]) {
     await touchPage.setViewportSize({width,height});
@@ -1921,6 +1948,7 @@ try {
   assert.equal(await touchPage.locator("#command-menu-panel-history").evaluate(panel=>panel.matches(":popover-open")),true,"touching another menu opens it");
   await touchPage.locator("#workspace").tap({position:{x:8,y:8}});
   assert.equal(await touchPage.locator("#command-menu-panel-history").evaluate(panel=>panel.matches(":popover-open")),false,"touch outside closes the open menu");
+  await touchPage.locator('[data-mobile-panel="properties"]').tap();
   const touchAssistant = touchPage.locator("#floating-lux-window");
   const touchToggle = touchAssistant.locator("#toggle-lux");
   const touchNotice = touchAssistant.locator(".lux-message");
@@ -1937,7 +1965,7 @@ try {
   const touchApply = touchPage.locator("#apply-fixture");
   await touchDimmer.fill("180");
   await touchApply.scrollIntoViewIfNeeded();
-  assert.ok(await touchPage.locator(".studio-shell").evaluate(shell => shell.scrollTop > 0), "the mobile inspector is reached by scrolling");
+  assert.ok(await touchPage.locator(".inspector").evaluate(panel => panel.scrollTop > 0), "the mobile inspector controls are reached by internal drawer scrolling");
   await touchApply.tap();
   assert.equal(await touchDimmer.inputValue(), "180", "the fixture edit persists through the studio render");
   const applyBounds = await touchApply.boundingBox();

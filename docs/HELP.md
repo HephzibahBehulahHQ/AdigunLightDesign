@@ -122,3 +122,9 @@ The scheduled timeline ruler supports pointer scrubbing: drag to preview the pla
 Ruler seeking preserves fractional arrangement endpoints (including durations below 0.1 seconds) and restores the wrapped playhead position when looping playback causes an editor refresh.
 
 Undo/redo retains the most recent 100 project snapshots per session. After more edits, the oldest undo snapshots are discarded; the current project remains intact. A new edit clears redo. Failed mutations do not change the source project. Snapshot count is bounded, but memory usage still depends on project size.
+
+## Landing, company links and Studio
+
+The landing page keeps its actual interactive lighting preview: choose a look, adjust fixture intensity and use Edit this look to open the corresponding native project. The rightmost Open Studio → entry opens the existing `#AdigunStudio` workspace. The left arrow in the module row returns to this product's landing without replacing its project. Browser Back/Forward retain the route contract.
+
+The official company mark and all five individual brand links are visible together, including on narrow screens. Native account, language, settings, search and Help controls remain accessible. Official company/contact/social links are available on the landing and inside the Studio footer. The Studio keeps a fixed document viewport; its existing panels and footer links scroll internally. This changes chrome only: project schema, validated lighting operations, palettes, virtual DMX, timeline, storage and hardware boundaries are unchanged.

@@ -1,3 +1,4 @@
+import {companyBrandsMarkup,companyLinksMarkup} from "./ui/company-shell.js";
 import { validateProject } from "./domain/project.js";
 import { prepareEditorProject } from "./domain/editor-project.ts";
 import { moveSwatch, removeSwatch, reorderSwatch } from "./domain/palette-store.js";
@@ -796,15 +797,15 @@ function render() {
     ${landingMarkup()}
     <div id="AdigunStudio" class="studio-shell" data-project-id="${esc(project.id)}">
     <header class="topbar">
-      <a class="brand-lockup" href="#top" aria-label="${t("brandAlt")} — home">
+      <div class="product-company-identity"><a class="brand-lockup" href="https://hephzibahbehulah.com/" aria-label="Hephzibah Behulah home">
         <img class="corporate-mark" src="./assets/corporate/hephzibah-behulah-official.jpg" alt="Hephzibah Behulah" />
         <span class="brand-fallback" hidden>HB <b>Hephzibah Behulah</b></span><span class="brand-divider"></span><span class="division">⚡ HB Elektroniker</span>
-      </a>
+      </a>${companyBrandsMarkup()}</div>
       <div class="product-lockup"><strong>Adigun <span>Light</span> Design</strong><small>COLOR + LIGHT STUDIO</small></div>
       <div class="header-project-context" aria-label="${esc(t("project"))}: ${esc(project.name)} / ${esc(t("sceneHeader"))} ${String(displayedSceneNumber).padStart(2,"0")}"><span>${esc(project.name)}</span><b aria-hidden="true">•</b><span>${t("sceneHeader")} ${String(displayedSceneNumber).padStart(2,"0")}</span></div>
       ${topMenuMarkup({t,locale:preferences.locale,saved:projectPersisted,user:account.user})}<button id="theme" type="button" hidden aria-label="${t("appearance")}"></button>
     </header>
-    <nav class="module-nav" aria-label="${t("appModules")}"><div class="workspace-modules">${nav}</div>${commandMenusMarkup}</nav>
+    <nav class="module-nav" aria-label="${t("appModules")}"><a class="product-landing-return" href="#top" aria-label="Back to AdigunLightDesign landing" title="Back to AdigunLightDesign landing">←</a><div class="workspace-modules">${nav}</div>${commandMenusMarkup}</nav>
     <main id="workspace" class="editor-layout" tabindex="-1">
       <input id="palette-json-file" type="file" accept="application/json,.json,.ase" hidden />
       <input id="fixture-rig-file" type="file" accept="application/json,.json" hidden />
@@ -823,7 +824,7 @@ function render() {
       <aside class="inspector panel"><div class="section-title"><h2>◈ ${t("inspector")}</h2></div><div class="inspector-tabs"></div><div class="selected-preview" style="--selected:${active.hex}"></div><label>${t("colourName")}<input id="swatch-name" value="${esc(active.name)}" /></label><label>${t("hex")}<div class="input-row"><input id="swatch-hex" value="${active.hex}" spellcheck="false" /><button id="apply-colour">${t("applySwatchColour")}</button></div></label><button id="lock-swatch" class="wide">${active.locked ? "⌁ " + t("unlock") : "⌁ " + t("lock")}</button><section class="contrast-card"><h3>${t("contrast")}</h3><b>${displayRatio} : 1</b><span class="${contrast.aa ? "pass" : "fail"}">AA ${contrast.aa ? "pass" : "review"}</span><small>Against Midnight Navy #0B1220</small></section></aside>
       <aside class="lux-panel panel ${preferences.luxOpen ? "" : "is-collapsed"}"><div class="lux-heading"><div><span class="lux-icon">✦</span><h2>${t("luxTitle")} ✨</h2></div><button id="toggle-lux" class="subtle" aria-label="${preferences.luxOpen ? t("closePanel") : t("openLux")}">${preferences.luxOpen ? "×" : "✦"}</button></div>${preferences.luxOpen ? `<p class="lux-subtitle">${t("luxSubtitle")}</p><div class="lux-message"><b>${t("luxBrand")} · ${t("offline")}</b><p>${t("luxUnavailable")}</p><ul><li>${t("luxLocal")}</li><li>${t("luxNoUpload")}</li></ul></div><form id="lux-form" class="lux-input"><input id="lux-question" placeholder="${t("askLux")}" aria-label="${t("askLux")}" /><button aria-label="${t("sendLux")}">➤</button></form>` : ""}</aside>
     </main>
-    <footer class="studio-footer"><span class="footer-ready"><i aria-hidden="true">●</i> ${t("ready").toUpperCase()} · ${esc(project.name)} / ${t("sceneHeader")} ${String(displayedSceneNumber).padStart(2,"0")} · 3D / ${t("virtualDmx")} · ${t(projectPersisted ? "projectSavedShort" : "sessionOnly")}</span><span id="status" role="status" aria-live="${playbackTimer === null ? "polite" : "off"}">${esc(status || t("footerControls"))}</span><span class="footer-shortcuts">${t("keyboardShortcuts")}</span></footer></div>`;
+    <footer class="studio-footer"><span class="footer-ready"><i aria-hidden="true">●</i> ${t("ready").toUpperCase()} · ${esc(project.name)} / ${t("sceneHeader")} ${String(displayedSceneNumber).padStart(2,"0")} · 3D / ${t("virtualDmx")} · ${t(projectPersisted ? "projectSavedShort" : "sessionOnly")}</span><span id="status" role="status" aria-live="${playbackTimer === null ? "polite" : "off"}">${esc(status || t("footerControls"))}</span>${companyLinksMarkup(preferences.locale)}</footer></div>`;
   if(reuseRenderer)document.querySelector("#light-canvas")?.replaceWith(previousCanvas);
   const commandMenus=document.querySelector(".command-menu-system");
   for(const [group,ids] of [["history",["undo","redo"]]]){
@@ -1099,7 +1100,27 @@ function render() {
   showGuestAccess();
 }
 
+let mobilePanel = null;
+function bindMobilePanels() {
+  const shell=document.querySelector(".studio-shell");
+  const labels={en:["Tools","Properties","Close panel"],de:["Werkzeuge","Eigenschaften","Panel schließen"],yo:["Àwọn irinṣẹ́","Àwọn ànímọ́","Pa pánẹ́lì"],pcm:["Tools","Properties","Close panel"]}[preferences.locale]??["Tools","Properties","Close panel"];
+  const nav=document.querySelector(".module-nav");
+  nav.insertAdjacentHTML("afterbegin",`<div class="mobile-panel-launchers"><button type="button" data-mobile-panel="tools">${labels[0]}</button><button type="button" data-mobile-panel="properties">${labels[1]}</button></div>`);
+  for(const [key,selector] of [["tools",".left-rail"],["properties",".inspector"]]) {
+    const panel=document.querySelector(selector); panel.id=`mobile-panel-${key}`;
+    panel.insertAdjacentHTML("afterbegin",`<button type="button" class="mobile-panel-close" aria-label="${labels[2]}">×</button>`);
+    panel.querySelector(".mobile-panel-close").onclick=()=>{mobilePanel=null;sync();};
+  }
+  function sync() {
+    shell.dataset.mobilePanel=mobilePanel??"";
+    document.querySelectorAll("button[data-mobile-panel]").forEach(button=>{button.setAttribute("aria-expanded",String(button.dataset.mobilePanel===mobilePanel));button.setAttribute("aria-controls",`mobile-panel-${button.dataset.mobilePanel}`);});
+  }
+  document.querySelectorAll("button[data-mobile-panel]").forEach(button=>button.onclick=()=>{mobilePanel=mobilePanel===button.dataset.mobilePanel?null:button.dataset.mobilePanel;sync();document.querySelector(`#mobile-panel-${mobilePanel} .mobile-panel-close`)?.focus();});
+  shell.addEventListener("keydown",event=>{if(event.key==="Escape"&&mobilePanel&&!document.querySelector(":popover-open")){const previous=mobilePanel;mobilePanel=null;sync();document.querySelector(`[data-mobile-panel="${previous}"]`)?.focus();}});
+  sync();
+}
 function bind() {
+  bindMobilePanels();
   const corporateMark=document.querySelector(".topbar .corporate-mark");
   const brandFallback=corporateMark.nextElementSibling;
   const showBrandName=()=>{

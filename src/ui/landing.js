@@ -1,3 +1,4 @@
+import {companyBrandsMarkup,companyLinksMarkup} from "./company-shell.js";
 import { applyRoomLightingLook, roomLightingLooks } from "../domain/room-lighting-looks.js";
 import { createStudioMoodProject } from "../domain/studio-mood.js";
 import { createLightLabRenderer } from "../light-lab/renderer.js";
@@ -27,9 +28,9 @@ export function createLandingSample(id, level = 100) {
 export function landingMarkup() {
   return `<section id="top" class="marketing-home">
     <header class="marketing-header">
-      <a class="marketing-brand" href="#top" aria-label="AdigunLightDesign home"><img src="./assets/corporate/hephzibah-behulah-official.jpg" alt="Hephzibah Behulah" width="48" height="48"><span><b>Adigun<span>Light</span>Design</b><small>HB Elektroniker</small></span></a>
+      <div class="product-company-identity"><a class="marketing-brand" href="https://hephzibahbehulah.com/" aria-label="Hephzibah Behulah home"><img src="./assets/corporate/hephzibah-behulah-official.jpg" alt="Hephzibah Behulah" width="48" height="48"><span><b>Adigun<span>Light</span>Design</b><small>HB Elektroniker</small></span></a>${companyBrandsMarkup()}</div>
       <nav class="marketing-nav" aria-label="Explore AdigunLightDesign"><a href="#lighting-lab">Live preview</a><a href="#studio-demos">Demos</a><a href="#studio-faq">FAQ</a></nav>
-      <a class="marketing-cta" href="#AdigunStudio">Go to the Studio</a>
+      <a class="marketing-cta" href="#AdigunStudio">Open Studio →</a>
     </header>
     <main id="landing-content" class="marketing-main" tabindex="-1">
       <section class="marketing-hero" aria-labelledby="landing-title">
@@ -78,9 +79,9 @@ export function landingMarkup() {
         <h2 id="faq-title">Before you start.</h2>
         <div><details><summary>Do I need an account?</summary><p>You can create, save, reopen, and export local projects in Guest mode.</p></details><details><summary>Does this control physical fixtures?</summary><p>The studio simulates DMX and light in a virtual room. Physical output is disabled.</p></details><details><summary>Can I work offline?</summary><p>Yes, after the first online visit finishes caching the studio. You can reopen saved local projects and export offline.</p></details></div>
       </section>
-      <section class="marketing-bottom"><h2>Start with a room.</h2><a class="marketing-cta marketing-cta-primary" href="#AdigunStudio">Go to the Studio</a></section>
+      <section class="marketing-bottom"><h2>Start with a room.</h2><a class="marketing-cta marketing-cta-primary" href="#AdigunStudio">Open Studio →</a></section>
     </main>
-    <footer class="marketing-footer">Hephzibah Behulah · HB Elektroniker · AdigunLightDesign</footer>
+    <footer class="marketing-footer"><span>AdigunLightDesign · HB Elektroniker</span>${companyLinksMarkup()}</footer>
   </section>`;
 }
 
