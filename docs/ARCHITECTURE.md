@@ -94,4 +94,4 @@ LightDesign registration, password checks and email-code verification. A global
 Supabase identity is not a LightDesign account. The separate product-account
 schema and the restrictive project policy are in `docs/sql`; keep the existing
 owner policies. Worker endpoint and rollback-only schema checks have been run
-locally. The editor dialog and guest lock are integrated. Isolated browser preview and live release are pending.
+locally. The editor dialog and guest lock are integrated. Registered-session restoration keeps the native SDK in memory and persists its durable copy only in the product Worker's encrypted HttpOnly cookie. The existing verified-product-session RPC and private project policies remain authoritative. The Worker owns provider-token refresh before the pinned SDK expiry margin; automatic SDK refresh is disabled to avoid competing rotations. See [the session contract](REGISTERED_SESSION_PERSISTENCE.md) for expiry, cancellation and test coverage. Deployment status is recorded separately from these source capabilities.

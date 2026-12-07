@@ -1,4 +1,6 @@
 const cookieName = "__Host-adigunlightdesign-account";
+const sessionCookieName = "__Host-adigunlightdesign-session";
+const sessionDuration = 12 * 60 * 60_000;
 const guestCookieName = "__Host-adigunlightdesign-trial";
 const guestDuration = 240_000;
 const guestCookieAge = 365 * 24 * 60 * 60;
@@ -36,6 +38,8 @@ async function handleRequest(request, env, origin) {
     const bucket = body?.step === "guest" ? "guest:" : "ip:";
     if (!(await env.ACCOUNT_LIMITER.limit({ key: bucket + ip })).success)
       return reply(429, { error: "wait-and-retry" });
+    if (body?.step === "sign-out") return reply(200, { step: "signed-out" }, cookie("", 0, sessionCookieName));
+    if (body?.step === "session") return await restoreSession(request, env) ?? reply(200, { step: "signed-out" });
     if (body?.step === "guest") return await guestTrial(body, request, env);
     if (body?.step === "begin") {
       return await begin(body, env, origin);
@@ -170,8 +174,9 @@ async function verify(body, request, env, origin) {
     return reply(401, { error: "invalid-or-expired-email-code" });
   const session = await checked.json();
   if (
-    !session?.access_token ||
-    !session.refresh_token ||
+    typeof session?.access_token !== "string" || !session.access_token ||
+    typeof session.refresh_token !== "string" || !session.refresh_token ||
+    typeof session.user?.id !== "string" || !session.user.id ||
     !session.user?.email_confirmed_at ||
     session.user.is_anonymous ||
     session.user.email?.toLowerCase() !== challenge.email
@@ -204,17 +209,78 @@ async function verify(body, request, env, origin) {
     );
   if (registration) return reply(200, { step: "registered" }, cleared);
   if (recovery) return reply(200, { step: "password-reset" }, cleared);
+  const durable = { kind: "session", origin, subject: session.user.id, accessToken: session.access_token, refreshToken: session.refresh_token, expiresAt: Date.now() + sessionDuration };
+  const sealed = await sealSession(env, durable);
   return reply(
     200,
     {
-      step: "signed-in",
+      step: "signed-in", remainingMs: sessionDuration,
       session: {
         access_token: session.access_token,
         refresh_token: session.refresh_token,
       },
     },
-    cleared,
+    [cleared, cookie(sealed, sessionDuration / 1000, sessionCookieName)],
   );
+}
+
+async function sessionKey(env) {
+  const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode("adigunlightdesign:session:" + env.ACCOUNT_SECRET));
+  return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+function base64url(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, ""); }
+function unbase64url(value) { return Uint8Array.from(atob(value.replaceAll("-", "+").replaceAll("_", "/")), char => char.charCodeAt(0)); }
+async function sealSession(env, data) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await sessionKey(env), textEncoder.encode(JSON.stringify(data)));
+  const value = base64url(iv) + "." + base64url(encrypted);
+  if (value.length > 3800) throw new Error("Account session unavailable");
+  return value;
+}
+async function openSession(env, value) {
+  try {
+    if (typeof value !== "string" || value.length > 3800 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)) return null;
+    const [iv, encrypted] = value.split(".");
+    const bytes = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unbase64url(iv) }, await sessionKey(env), unbase64url(encrypted));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch { return null; }
+}
+async function sessionMembership(env, accessToken) {
+  const response = await provider(env, "/rest/v1/rpc/adigunlightdesign_has_verified_product_session", {}, accessToken, "public");
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error("Account session unavailable");
+  const result = await response.json();
+  if (typeof result !== "boolean") throw new Error("Account session unavailable");
+  return result;
+}
+async function restoreSession(request, env) {
+  const saved = readCookie(request, sessionCookieName);
+  if (!saved) return null;
+  const expired = () => reply(200, { step: "signed-out" }, cookie("", 0, sessionCookieName));
+  const value = await openSession(env, saved);
+  if (!value || value.kind !== "session" || value.origin !== new URL(request.url).origin || !Number.isSafeInteger(value.expiresAt) || value.expiresAt <= Date.now() || value.expiresAt > Date.now() + sessionDuration || typeof value.subject !== "string" || !value.subject || typeof value.accessToken !== "string" || !value.accessToken || typeof value.refreshToken !== "string" || !value.refreshToken) return expired();
+  let allowed = await sessionMembership(env, value.accessToken);
+  // Refresh before the pinned native SDK's ninety-second expiry margin.
+  if (allowed === true && tokenNeedsRefresh(value.accessToken)) allowed = null;
+  let renewed = false;
+  if (allowed === null) {
+    const response = await provider(env, "/auth/v1/token?grant_type=refresh_token", { refresh_token: value.refreshToken });
+    if (response.status >= 500 || response.status === 429) throw new Error("Account session unavailable");
+    if (!response.ok) return expired();
+    const refreshed = await response.json();
+    if (typeof refreshed.access_token !== "string" || !refreshed.access_token || typeof refreshed.refresh_token !== "string" || !refreshed.refresh_token || refreshed.user?.id !== value.subject || refreshed.user?.is_anonymous || !refreshed.user?.email_confirmed_at) return expired();
+    value.accessToken = refreshed.access_token; value.refreshToken = refreshed.refresh_token;
+    allowed = await sessionMembership(env, value.accessToken); renewed = true;
+  }
+  if (allowed !== true) return expired();
+  const remainingMs = Math.max(0, value.expiresAt - Date.now());
+  if (!remainingMs) return expired();
+  return reply(200, { step: "signed-in", remainingMs, session: { access_token: value.accessToken, refresh_token: value.refreshToken } }, renewed ? cookie(await sealSession(env, value), Math.ceil(remainingMs / 1000), sessionCookieName) : undefined);
+}
+
+function tokenNeedsRefresh(token) {
+  try { const payload = JSON.parse(new TextDecoder().decode(unbase64url(token.split(".")[1]))); return Number.isFinite(payload.exp) && payload.exp * 1000 - Date.now() <= 120_000; }
+  catch { return false; } // Invalid provider tokens still fail the authenticated registry RPC.
 }
 
 function provider(env, path, data, token, schema) {
@@ -252,8 +318,9 @@ function reply(status, payload, setCookie) {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   };
-  if (setCookie) headers["Set-Cookie"] = setCookie;
-  return Response.json(payload, { status, headers });
+  const responseHeaders = new Headers(headers);
+  for (const value of setCookie ? Array.isArray(setCookie) ? setCookie : [setCookie] : []) responseHeaders.append("Set-Cookie", value);
+  return Response.json(payload, { status, headers: responseHeaders });
 }
 
 function cookie(value, expires, name = cookieName) {

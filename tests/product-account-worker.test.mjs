@@ -114,7 +114,7 @@ test("product registration and every sign-in require email OTP before releasing 
     assert.equal(signedIn.headers.get("Cache-Control"), "no-store");
     assert.match(signedIn.headers.get("Set-Cookie"), /Max-Age=0/);
     assert.deepEqual(await signedIn.json(), {
-      step: "signed-in",
+      step: "signed-in", remainingMs: 43200000,
       session: { access_token: "auth-access", refresh_token: "auth-refresh" },
     });
     const replacement = "New product password 222";

@@ -55,12 +55,13 @@ test("cloud actions reject invalid documents and explain unexposed schema withou
 test("account guard blocks guest cloud requests and rejects stale results after sign-out",async()=>{
   let listener,resolveRead,requests=0;
   let identity={id:owner,is_anonymous:true};
-  const account=createAccount({publishableKey:key,clientFactory:()=>({
+  const account=createAccount({publishableKey:key,fetchImpl:async()=>Response.json(identity.is_anonymous?{step:"signed-out"}:{step:"signed-in",remainingMs:43200000,session:{access_token:"fixture",refresh_token:"fixture"}}),clientFactory:()=>({
     rpc:async name=>{
       assert.equal(name,"adigunlightdesign_has_verified_product_session");
       return {data:true,error:null};
     },
     auth:{
+      setSession:async()=>({error:null}),
       onAuthStateChange(callback){listener=callback;return {data:{subscription:{unsubscribe(){}}}};},
       getUser:async()=>({data:{user:identity}}),
       stopAutoRefresh(){}

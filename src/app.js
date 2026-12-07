@@ -163,13 +163,14 @@ function showGuestAccess() {
 
 function refreshGuestAccess() {
   showGuestAccess();
-  if (!account.configured || account.user || location.hash !== "#AdigunStudio" || guestCheck) return;
+  if (!account.configured || location.hash !== "#AdigunStudio" || guestCheck) return;
   if (!guestDeadline) {
     guestStatus = "checking";
     showGuestAccess();
   }
   const requestedAt = Date.now();
-  guestCheck = account.guestTrial(true).then(remaining => {
+  guestCheck = account.restoreSession().then(identity => identity ? null : account.guestTrial(true)).then(remaining => {
+    if (remaining === null) return;
     const deadline = requestedAt + remaining;
     guestDeadline = guestDeadline ? Math.min(guestDeadline, deadline) : deadline;
     guestStatus = "expired";
@@ -1703,8 +1704,9 @@ function bind() {
 }
 window.addEventListener("keydown", (event) => { if (studioLocked() || isEditableTarget(event.target) || event.defaultPrevented || event.isComposing) return; const tool=toolShortcut(event);if(tool){const button=document.querySelector(`[data-tool="${tool}"]`);if(button && !button.disabled){event.preventDefault();button.click();}return;} const shortcut=editorShortcut(event); if (!shortcut) return; event.preventDefault(); if (shortcut === "save") { saveProject(); } else if (shortcut === "undo") undo(); else redo(); });
 window.addEventListener("beforeunload",(event)=>{if(!projectDirty)return;event.preventDefault();event.returnValue="";});
-account.subscribe(()=>{ render(); refreshGuestAccess(); });
+account.subscribe(()=>{ render(); if(account.sessionEnded)guestStatus="expired"; showGuestAccess(); });
 window.addEventListener("pageshow", refreshGuestAccess);
+window.addEventListener("focus", refreshGuestAccess);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshGuestAccess(); });
 render();
 refreshGuestAccess();
