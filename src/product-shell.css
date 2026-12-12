@@ -79,3 +79,36 @@
  .studio-route .canvas-actions select{min-width:0;flex:1;max-width:110px}
  .studio-route .canvas-actions button{min-width:0;flex:none;padding:6px;font-size:11px}
 }
+
+/* Landing viewport only: native Studio layout and project state stay independent. */
+body:not(.studio-route):has(.marketing-home) { height:100dvh; min-height:0; overflow:hidden; }
+body:not(.studio-route) .marketing-home { height:100dvh; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden; }
+body:not(.studio-route) .marketing-home > * { min-width:0; }
+.marketing-home .marketing-main { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; scroll-behavior:smooth; }
+.marketing-home .marketing-header { padding-block:.5rem; min-height:64px; }
+.marketing-home .marketing-footer { padding-block:.45rem; gap:.3rem 1rem; }
+.marketing-home .marketing-hero { padding-block:clamp(1rem,3vh,2rem); gap:clamp(1rem,3vw,3rem); }
+.marketing-home .marketing-copy h1 { font-size:clamp(2.4rem,5vw,5rem); }
+.marketing-home .marketing-lede { margin-top:1rem; font-size:1rem; }
+.marketing-home .marketing-viewport { aspect-ratio:auto; height:clamp(140px,34dvh,350px); }
+.marketing-home .marketing-section { padding-block:2rem; }
+.marketing-home .marketing-header .marketing-nav { flex-wrap:wrap; }
+@media(max-width:900px) {
+ .marketing-home .marketing-hero { gap:1rem; }
+ .marketing-home .marketing-copy h1 { font-size:2.4rem; }
+ .marketing-home .marketing-eyebrow { margin-bottom:.5rem; }
+ .marketing-home .marketing-actions { margin-top:.75rem; }
+}
+@media(max-width:620px) {
+ .marketing-home .marketing-header,.marketing-home .marketing-main,.marketing-home .marketing-footer { width:calc(100% - 1rem); }
+ .marketing-home .marketing-header { gap:.3rem; padding-block:.3rem; }
+ .marketing-home .marketing-header>.product-company-identity { gap:.5rem; }
+ .marketing-home .marketing-header>.marketing-nav { order:0; width:auto; flex:1; gap:.65rem; }
+ .marketing-home .marketing-nav a { font-size:.75rem; }
+ .marketing-home .marketing-footer>span { font-size:.7rem; }
+ .marketing-home .marketing-footer .product-company-links { width:100%; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0 .25rem; padding:0; overflow:visible; }
+ .marketing-home .marketing-footer .product-company-links a { min-width:0; font-size:10px; min-height:24px; display:flex; align-items:center; }
+ .marketing-home .marketing-viewport { height:180px; }
+ .marketing-home .marketing-intensity { grid-template-columns:auto minmax(0,1fr) 2.5rem; }
+}
+@media(prefers-reduced-motion:reduce) { .marketing-home .marketing-main { scroll-behavior:auto; } }
