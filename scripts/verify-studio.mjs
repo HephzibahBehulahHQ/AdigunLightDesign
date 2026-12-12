@@ -759,16 +759,16 @@ try {
   for (const [width,height] of [[1440,900],[390,844],[320,568],[568,320]]) {
     await page.setViewportSize({width,height});
     const layout = await page.evaluate(()=>{
-      const main=document.querySelector('.marketing-main').getBoundingClientRect();
-      const footer=document.querySelector('.marketing-footer').getBoundingClientRect();
-      const scene=document.querySelector('.marketing-viewport').getBoundingClientRect();
-      return {width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,mainBottom:main.bottom,footerTop:footer.top,sceneHeight:scene.height};
+      const main=globalThis.document.querySelector('.marketing-main').getBoundingClientRect();
+      const footer=globalThis.document.querySelector('.marketing-footer').getBoundingClientRect();
+      const scene=globalThis.document.querySelector('.marketing-viewport').getBoundingClientRect();
+      return {width:globalThis.document.documentElement.scrollWidth,height:globalThis.document.documentElement.scrollHeight,mainBottom:main.bottom,footerTop:footer.top,sceneHeight:scene.height};
     });
     assert.ok(layout.width<=width+1&&layout.height<=height+1,"the lighting instrument has no page scrolling");
     assert.ok(layout.mainBottom<=layout.footerTop+1&&layout.sceneHeight>=60,"the native scene and footer occupy separate visible rows");
     for (const control of await page.locator('.marketing-lab button,.marketing-lab input,.marketing-lab [data-landing-open],.marketing-header a,.marketing-footer a').all()) {
       if (!await control.isVisible()) continue;
-      assert.equal(await control.evaluate(element=>{const r=element.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&element.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,"lighting controls and company links remain visible and unobscured");
+      assert.equal(await control.evaluate(element=>{const r=element.getBoundingClientRect();return r.left>=0&&r.right<=globalThis.innerWidth+1&&r.top>=0&&r.bottom<=globalThis.innerHeight+1&&element.contains(globalThis.document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,"lighting controls and company links remain visible and unobscured");
     }
   }
   await page.setViewportSize({width:1440,height:900});
