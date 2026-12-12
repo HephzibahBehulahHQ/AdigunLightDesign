@@ -736,6 +736,7 @@ try {
   assert.match(await samplePage.locator("#cycle-lighting-look").getAttribute("title"), /Cyan modern/);
   assert.equal(await samplePage.locator("#fixture-dimmer").inputValue(), "105", "the sample carries the preview fixture intensity into the editable project");
   await samplePage.close();
+  await page.locator('.marketing-nav [data-landing-view="demos"]').click();
   const demos = page.locator(".marketing-demos video");
   assert.equal(await demos.count(), 2);
   for (const video of await demos.all()) {
@@ -751,10 +752,25 @@ try {
     assert.equal(await video.evaluate(element => element.textTracks[0].cues.length), 2, "the actual demo exposes its visual captions");
     await video.evaluate(element => { element.textTracks[0].mode = "disabled"; });
   }
-  const videoDescription = page.locator(".marketing-video-description").first();
-  await videoDescription.locator("summary").press("Enter");
-  assert.equal(await videoDescription.locator("p").isVisible(), true, "a keyboard user can open the text alternative to the camera tour");
-  await videoDescription.locator("summary").press("Enter");
+  const previewMenu = page.locator('.marketing-nav [data-landing-view="preview"]');
+  await previewMenu.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator('[data-landing-panel="preview"]').isVisible(),true,"keyboard navigation returns from the captioned films to the working preview");
+  for (const [width,height] of [[1440,900],[390,844],[320,568],[568,320]]) {
+    await page.setViewportSize({width,height});
+    const layout = await page.evaluate(()=>{
+      const main=document.querySelector('.marketing-main').getBoundingClientRect();
+      const footer=document.querySelector('.marketing-footer').getBoundingClientRect();
+      const scene=document.querySelector('.marketing-viewport').getBoundingClientRect();
+      return {width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,mainBottom:main.bottom,footerTop:footer.top,sceneHeight:scene.height};
+    });
+    assert.ok(layout.width<=width+1&&layout.height<=height+1,"the lighting instrument has no page scrolling");
+    assert.ok(layout.mainBottom<=layout.footerTop+1&&layout.sceneHeight>=60,"the native scene and footer occupy separate visible rows");
+    for (const control of await page.locator('.marketing-lab button,.marketing-lab input,.marketing-lab [data-landing-open],.marketing-header a,.marketing-footer a').all()) {
+      if (!await control.isVisible()) continue;
+      assert.equal(await control.evaluate(element=>{const r=element.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&element.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,"lighting controls and company links remain visible and unobscured");
+    }
+  }
   await page.setViewportSize({width:1440,height:900});
   await verifyAccessibility(page, "desktop landing page");
   await page.screenshot({path:resolve("outputs/landing-page-1440x900.png"),fullPage:true});
