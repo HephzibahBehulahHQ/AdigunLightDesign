@@ -1,3 +1,4 @@
+import { registerOfflineUpdates } from "./offline-updates.js";
 import {companyBrandsMarkup,companyLinksMarkup} from "./ui/company-shell.js";
 import { validateProject } from "./domain/project.js";
 import { prepareEditorProject } from "./domain/editor-project.ts";
@@ -722,7 +723,7 @@ function mountStudioRenderer(nextRendererConfig,reuseRenderer) {
 
 function render() {
   previewFixtureSignature=null;
-  landingPreview?.stop();
+  landingPreview?.destroy();
   const previousShell = document.querySelector(".studio-shell");
   const studioScrollTop = previousShell?.dataset.projectId === project.id ? previousShell.scrollTop : 0;
   preferences.luxOpen=true; // Floating-window state controls visibility; keep its content mounted.
@@ -1711,9 +1712,5 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 render();
 refreshGuestAccess();
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./service-worker.js").catch(() => {
-    // Editing still works in the current tab when offline caching is unavailable.
-  });
+  void registerOfflineUpdates({canReload:()=>!projectDirty,beforeReload:()=>landingPreview?.remember()});
 }
-
-

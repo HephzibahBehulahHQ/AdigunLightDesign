@@ -28,46 +28,44 @@ export function createLandingSample(id, level = 100) {
 export function landingMarkup() {
   return `<section id="top" class="marketing-home">
     <header class="marketing-header">
-      <div class="product-company-identity"><a class="marketing-brand" href="https://hephzibahbehulah.com/" aria-label="Hephzibah Behulah home"><img src="./assets/corporate/hephzibah-behulah-official.jpg" alt="Hephzibah Behulah" width="48" height="48"><span><b>Adigun<span>Light</span>Design</b><small>HB Elektroniker</small></span></a>${companyBrandsMarkup()}</div>
-      <nav class="marketing-nav" aria-label="Explore AdigunLightDesign"><a href="#lighting-lab">Live preview</a><a href="#studio-demos">Demos</a><a href="#studio-faq">FAQ</a></nav>
+      <div class="product-company-identity"><a class="marketing-brand" href="https://hephzibahbehulah.com/" aria-label="Hephzibah Behulah home"><img src="./assets/corporate/hephzibah-behulah-official.jpg" alt="Hephzibah Behulah" width="48" height="48"><span><b>HEPHZIBAH<br>BEHULAH</b></span></a>${companyBrandsMarkup()}</div>
+      <nav class="marketing-nav" aria-label="Explore AdigunLightDesign"><a href="#lighting-lab" data-landing-view="preview">Live preview</a><a href="#studio-demos" data-landing-view="demos">Demos</a><a href="#studio-faq" data-landing-view="help">Help</a></nav>
       <a class="marketing-cta" href="#AdigunStudio">Open Studio →</a>
     </header>
     <main id="landing-content" class="marketing-main" tabindex="-1">
-      <section class="marketing-hero" aria-labelledby="landing-title">
+      <section class="marketing-hero" data-landing-panel="preview" aria-labelledby="landing-title">
         <div class="marketing-copy">
           <p class="marketing-eyebrow">Color and lighting design studio</p>
           <h1 id="landing-title">Build the mood.<br><em>Shape the light.</em></h1>
           <p class="marketing-lede">Explore color, light a room in 3D, and sequence virtual DMX cues before a fixture is ever plugged in.</p>
-          <div class="marketing-actions"><a class="marketing-cta marketing-cta-primary" href="#AdigunStudio">Open the studio</a><a class="marketing-link" href="#studio-demos">Watch the demos</a></div>
+          <div class="marketing-actions"><a class="marketing-cta marketing-cta-primary" href="#AdigunStudio">Open the studio</a><a class="marketing-link" href="#studio-demos" data-landing-view="demos">Watch the demos</a></div>
         </div>
         <section id="lighting-lab" class="marketing-lab" aria-label="Interactive lighting preview">
-          <div class="marketing-lab-bar"><span>Live 3D preview</span><span>Virtual lighting</span></div>
-          <div class="marketing-viewport"><canvas tabindex="0" aria-label="Interactive 3D lighting study. Drag to orbit, or use the arrow keys."></canvas><p data-preview-fallback hidden>WebGL is unavailable here. The studio demos below show the real editor in use.</p></div>
+          <div class="marketing-lab-bar"><span>AdigunLightDesign · Live 3D</span><span>Virtual lighting</span></div>
+          <div class="marketing-viewport"><canvas tabindex="0" aria-label="Interactive 3D lighting study. Drag to orbit, or use the arrow keys."></canvas><p data-preview-fallback hidden>The 3D preview is unavailable in this browser. Open Demos to see the real Studio.</p></div>
           <div class="marketing-lab-controls">
             <div class="marketing-looks" role="group" aria-label="Lighting looks">${looks.map((look,index) => `<button type="button" data-landing-look="${look.id}" aria-pressed="${index === 0}"><span style="--look-color:${look.materialColor}"></span>${look.name}</button>`).join("")}</div>
             <label class="marketing-intensity" for="landing-intensity">Fixture intensity <input id="landing-intensity" type="range" min="0" max="100" value="100" aria-valuetext="100%"><output for="landing-intensity">100%</output></label>
-            <div class="marketing-lab-actions"><button type="button" data-landing-tour aria-pressed="false">Play camera tour</button><a data-landing-open href="${studioLink(looks[0].id, 100)}" target="_blank" rel="noopener">Edit this look <span class="marketing-new-tab">(new tab)</span></a></div>
+            <div class="marketing-lab-actions"><button type="button" data-landing-tour aria-pressed="false">Play camera tour</button><a data-landing-open href="${studioLink(looks[0].id, 100)}" target="_blank" rel="noopener" aria-label="Edit this lighting look in Studio (new tab)">Edit this look <span class="marketing-new-tab">(new tab)</span></a></div>
           </div>
         </section>
       </section>
-      <section id="studio-demos" class="marketing-section" aria-labelledby="demo-title">
+      <section id="studio-demos" class="marketing-section" data-landing-panel="demos" hidden aria-labelledby="demo-title">
         <div class="marketing-section-heading"><h2 id="demo-title">Watch the studio work.</h2><p>Captured in AdigunLightDesign using the same previews and timeline you can open in the editor.</p></div>
         <div class="marketing-demos">
           <article>
             <video controls muted playsinline preload="metadata" src="./demos/lighting-tour.webm" aria-label="Studio room camera tour"><track kind="captions" srclang="en" label="English visual captions" src="./demos/lighting-tour.vtt"></video>
             <div><h3>Orbit a lit room</h3><p>Follow the camera tour around a room with real-time virtual lighting and editable fixtures.</p>
-              <details class="marketing-video-description"><summary>Read the camera tour description</summary><p>In this silent recording, the Violet club preset casts purple beams across a furnished room. The camera changes angle, revealing ceiling-mounted fixtures above a sofa and round tables, with a window on one wall and tall slats on the other.</p></details>
             </div>
           </article>
           <article>
             <video controls muted playsinline preload="metadata" src="./demos/cue-playback.webm" aria-label="Studio timeline and cue playback"><track kind="captions" srclang="en" label="English visual captions" src="./demos/cue-playback.vtt"></video>
             <div><h3>Play a cue sequence</h3><p>Watch the timeline advance as virtual fixture values drive the 3D preview.</p>
-              <details class="marketing-video-description"><summary>Read the cue playback description</summary><p>In this silent recording, the Studio Mood room sits above a timeline with three tracks: Look 1 – Fade In, Color Chase, and Ambient Fill. The playhead advances through the first cue while blue, amber, and magenta beams light the room. The virtual DMX readout sits to the left of the preview.</p></details>
             </div>
           </article>
         </div>
       </section>
-      <section class="marketing-section marketing-workflow" aria-labelledby="workflow-title">
+      <div class="marketing-help-panel" data-landing-panel="help" hidden><section class="marketing-section marketing-workflow" aria-labelledby="workflow-title">
         <div class="marketing-section-heading"><h2 id="workflow-title">From color study to cue sheet.</h2></div>
         <div class="marketing-capabilities">
           <article><h3>Design a palette</h3><p>Extract swatches from an image, explore harmonies, check contrast, and apply colors to a scene.</p></article>
@@ -77,11 +75,11 @@ export function landingMarkup() {
       </section>
       <section id="studio-faq" class="marketing-section marketing-faq" aria-labelledby="faq-title">
         <h2 id="faq-title">Before you start.</h2>
-        <div><details><summary>Do I need an account?</summary><p>You can create, save, reopen, and export local projects in Guest mode.</p></details><details><summary>Does this control physical fixtures?</summary><p>The studio simulates DMX and light in a virtual room. Physical output is disabled.</p></details><details><summary>Can I work offline?</summary><p>Yes, after the first online visit finishes caching the studio. You can reopen saved local projects and export offline.</p></details></div>
+        <div><details><summary>Do I need an account?</summary><p>Try Studio for four minutes without signing in. Sign in to continue. Local project files and exports stay independent of your account.</p></details><details><summary>Does this control physical fixtures?</summary><p>The studio simulates DMX and light in a virtual room. Physical output is disabled.</p></details><details><summary>Can I work offline?</summary><p>The first online visit caches the Studio. Saved local projects and exports work while your existing Studio access remains valid; sign-in and access checks need a connection.</p></details></div>
       </section>
-      <section class="marketing-bottom"><h2>Start with a room.</h2><a class="marketing-cta marketing-cta-primary" href="#AdigunStudio">Open Studio →</a></section>
+      </div>
     </main>
-    <footer class="marketing-footer"><span>AdigunLightDesign · HB Elektroniker</span>${companyLinksMarkup()}</footer>
+    <footer class="marketing-footer"><span class="marketing-footer-identity"><strong>AdigunLightDesign</strong><small>HB Elektroniker</small></span>${companyBrandsMarkup()}${companyLinksMarkup()}</footer>
   </section>`;
 }
 
@@ -93,9 +91,40 @@ export function bindLanding(root) {
   const open = root.querySelector("[data-landing-open]");
   const intensity = root.querySelector("#landing-intensity");
   const intensityValue = root.querySelector(".marketing-intensity output");
-  let selected = looks[0].id;
+  let saved;
+  try {saved=JSON.parse(sessionStorage.getItem("adigunlightdesign/landing-preview")??"null");}catch{saved=null;}
+  let selected = looks.some(look=>look.id===saved?.id)?saved.id:looks[0].id;
+  if(Number.isInteger(saved?.level)&&saved.level>=0&&saved.level<=100)intensity.value=String(saved.level);
+  intensityValue.value=`${intensity.value}%`;
+  intensity.setAttribute("aria-valuetext",intensityValue.value);
+  for(const button of buttons)button.setAttribute("aria-pressed",String(button.dataset.landingLook===selected));
+  open.href=studioLink(selected,intensity.valueAsNumber);
+  function remember(){try{sessionStorage.setItem("adigunlightdesign/landing-preview",JSON.stringify({id:selected,level:intensity.valueAsNumber}));}catch{/* The live exercise still works without browser storage. */}}
   let renderer;
   let baseFixtures;
+  let panel = location.hash === "#studio-demos" ? "demos" : location.hash === "#studio-faq" ? "help" : "preview";
+  const listeners = new AbortController();
+  function selectPanel(next) {
+    panel = next;
+    for (const section of root.querySelectorAll("[data-landing-panel]")) section.hidden = section.dataset.landingPanel !== panel;
+    for (const link of root.querySelectorAll(".marketing-nav [data-landing-view]")) {
+      if (link.dataset.landingView === panel) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    root.querySelector(".marketing-main").scrollTop = 0;
+    root.querySelectorAll("video").forEach(video => video.pause());
+    if (panel === "preview" && location.hash !== "#AdigunStudio") show();
+    else stop();
+  }
+  for (const link of root.querySelectorAll("[data-landing-view]")) link.addEventListener("click", event => {
+    event.preventDefault();
+    history.replaceState(null, "", link.getAttribute("href"));
+    selectPanel(link.dataset.landingView);
+  }, {signal:listeners.signal});
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#AdigunStudio") return;
+    selectPanel(location.hash === "#studio-demos" ? "demos" : location.hash === "#studio-faq" ? "help" : "preview");
+  }, {signal:listeners.signal});
 
   function showTourState(running) {
     tour.textContent=running ? "Stop camera tour" : "Play camera tour";
@@ -109,7 +138,7 @@ export function bindLanding(root) {
   }
 
   function show() {
-    if (renderer) return;
+    if (renderer || panel !== "preview" || location.hash === "#AdigunStudio") return;
     const { scenes: [scene], fixtures } = createLandingSample(selected);
     baseFixtures = fixtures;
     renderer = createLightLabRenderer(canvas, { accent:scene.materialColor, fixtures:scaleFixtureDimmers(fixtures, intensity.valueAsNumber), ambience:scene.ambience, materials:scene.materials, onTourChange:showTourState });
@@ -135,5 +164,6 @@ export function bindLanding(root) {
     renderer?.setFixtures(scaleFixtureDimmers(baseFixtures, level));
   };
   tour.onclick = () => renderer?.toggleTour();
-  return { show, stop };
+  selectPanel(panel);
+  return { show, stop, remember, destroy() { remember(); listeners.abort(); stop(); } };
 }
