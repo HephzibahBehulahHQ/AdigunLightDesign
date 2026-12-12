@@ -4,5 +4,5 @@ export function companyBrandsMarkup() {
 }
 export function companyLinksMarkup(locale='en') {
  const local={en:['About','Contact','Website'],de:['Über uns','Kontakt','Website'],yo:['Nípa wa','Kàn sí wa','Ojú òpó wẹ́ẹ̀bù'],pcm:['About us','Contact','Website']}[locale]??['About','Contact','Website'];
- return `<nav class="product-company-links" aria-label="Hephzibah Behulah links">${shell.links.map(({label,href})=>`<a href="${href}" target="_blank" rel="noopener noreferrer">${label==='About'?local[0]:label==='Contact'?local[1]:label==='Website'?local[2]:label}</a>`).join('')}</nav>`;
+ return `<nav class="product-company-links" aria-label="Hephzibah Behulah links">${shell.links.map(({label,href})=>{const name=label==='About'?local[0]:label==='Contact'?local[1]:label==='Website'?local[2]:label;const icon={About:'ⓘ',GitHub:'GH',Contact:'✉',Website:'↗',Facebook:'f',X:'𝕏',Instagram:'IG',TikTok:'♪',LinkedIn:'in'}[label];return `<a href="${href}" target="_blank" rel="noopener noreferrer" title="${name}" aria-label="${name}"><span class="company-link-icon" aria-hidden="true">${icon}</span><span class="company-link-name">${name}</span></a>`}).join('')}</nav>`;
 }
