@@ -796,7 +796,7 @@ function render() {
   const timeline=timelineLayout(sceneCueList);
   const cueBlocks = `<div class="timeline-scale"><div class="timeline-ruler">${timeline.ticks.map((tick)=>`<span style="left:${tick.left}%">${Number(tick.time.toFixed(1))}s</span>`).join("")}</div><div class="timeline-lane">${sceneCueList.map((cue,index) => `<button type="button" class="cue-block" data-cue="${esc(cue.id)}" aria-pressed="${cue.id===activeCue?.id}" title="${esc(cue.name)} · ${cue.duration}s" style="left:${timeline.segments[index].left}%;width:${timeline.segments[index].width}%">${esc(cue.name)} · ${cue.duration}s</button>`).join("") || `<small class="empty-cues">${t("noCues")}</small>`}</div><div id="timeline-playhead" class="timeline-playhead" aria-hidden="true"></div></div>`;
   app.innerHTML = `
-    ${landingMarkup()}
+    ${landingMarkup({locale:preferences.locale,theme:preferences.theme})}
     <div id="AdigunStudio" class="studio-shell" data-project-id="${esc(project.id)}">
     <header class="topbar">
       <div class="product-company-identity"><a class="brand-lockup" href="https://hephzibahbehulah.com/" aria-label="Hephzibah Behulah home">
@@ -1097,7 +1097,7 @@ function render() {
   const guideSearch=document.querySelector("#guide-search");if(guideSearch)guideSearch.addEventListener("input",()=>{const query=guideSearch.value.trim().toLocaleLowerCase();document.querySelectorAll(".guide-section").forEach(section=>{section.hidden=!section.textContent.toLocaleLowerCase().includes(query);if(query&& !section.hidden)section.open=true;});});
   if (nextRendererConfig) mountStudioRenderer(nextRendererConfig,reuseRenderer);
   if (studioScrollTop > 0) document.querySelector(".studio-shell").scrollTop = studioScrollTop;
-  landingPreview = bindLanding(app.querySelector(".marketing-home"));
+  landingPreview = bindLanding(app.querySelector(".marketing-home"),{locale:preferences.locale,onLocale(locale){if(!supportedLocales.includes(locale))return;preferences.locale=locale;savePreferences();render();},onTheme(){preferences.theme=preferences.theme==="dark"?"light":"dark";savePreferences();render();}});
   if (!document.body.classList.contains("studio-route")) landingPreview.show();
   showGuestAccess();
 }
