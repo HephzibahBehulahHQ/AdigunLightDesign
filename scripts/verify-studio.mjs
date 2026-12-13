@@ -738,7 +738,7 @@ try {
   await samplePage.close();
   await page.locator('.marketing-nav [data-landing-view="demos"]').click();
   const demos = page.locator(".marketing-demos video");
-  assert.equal(await demos.count(), 2);
+  assert.equal(await demos.count(), 3);
   for (const video of await demos.all()) {
     await video.evaluate(async element => { await element.play(); });
     const start = await video.evaluate(element => element.currentTime);
@@ -749,7 +749,14 @@ try {
     await captions.evaluate(track => { track.track.mode = "showing"; });
     await page.waitForFunction(src => [...globalThis.document.querySelectorAll("video track")].some(track =>
       track.getAttribute("src") === src && track.readyState === 2), await captions.getAttribute("src"), {timeout:10000});
-    assert.equal(await video.evaluate(element => element.textTracks[0].cues.length), 2, "the actual demo exposes its visual captions");
+    const isCompleteWorkflow=(await video.getAttribute("src")).endsWith("lightdesign-native-studio-61230b040b92.mp4");
+    assert.equal(await video.evaluate(element => element.textTracks[0].cues.length), isCompleteWorkflow ? 6 : 2, "each genuine demo exposes all aligned visual captions");
+    assert.equal(await video.evaluate(element => [...element.textTracks[0].cues].every(cue => cue.startTime >= 0 && cue.endTime <= element.duration + .05 && cue.startTime < cue.endTime)), true, "visual captions remain inside the actual encoded movie");
+    if(isCompleteWorkflow){
+      assert.deepEqual(await video.evaluate(element => [element.videoWidth,element.videoHeight]),[1754,1000],"the complete native workflow retains its full viewport");
+      assert(Math.abs(await video.evaluate(element => element.duration)-29.72)<.05);
+      assert.equal(await page.locator('a[download][href$="lightdesign-native-studio-61230b040b92.mp4"]').count(),1);
+    }
     await video.evaluate(element => { element.textTracks[0].mode = "disabled"; });
   }
   const previewMenu = page.locator('.marketing-nav [data-landing-view="preview"]');
