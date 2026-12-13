@@ -811,7 +811,7 @@ try {
   assert.equal(await page.locator(".studio-panel-title").innerText(),"SCENE 01 / 3D MOCKUP ROOM","the studio heading matches the approved room label");
   assert.equal(await page.locator(".scene-title b").innerText(),"STUDIO MOOD • RGBW PREVIEW","the live preview badge identifies the studio RGBW view");
   assert.equal(await page.locator(".scene-title small").innerText(),"Scene view • virtual RGBW previsualization","the preview subtitle describes the live virtual view accurately");
-  assert.match(await page.locator(".footer-ready").innerText(),/^● READY · Studio Mood \/ Scene 01 · 3D \/ Virtual DMX · Unsaved project$/,"footer status matches the approved project, scene, mode, and save summary");
+  assert.match(await page.locator(".footer-ready").innerText(),/^● HB Elektroniker · READY · Studio Mood \/ Scene 01 · 3D \/ Virtual DMX · Unsaved project$/,"footer visibly identifies the company and retains the complete project, scene, mode, and save summary");
   const hdDownloadReady=page.waitForEvent("download");
   await clickCommand("export","#export-viewport");
   const hdDownload=await hdDownloadReady,hdBytes=await readFile(await hdDownload.path());
