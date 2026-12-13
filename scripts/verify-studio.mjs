@@ -33,6 +33,17 @@ async function verifyUtilityControls(page) {
     assert.equal(await link.getAttribute("href"),`https://hephzibahbehulah.com/products?brand=${brand}`);
   }
   assert.equal(await page.locator(".studio-footer .product-company-links a").count(),9,"all official company/contact/social destinations remain available");
+  const footerProof=await page.locator(".studio-footer").evaluate(footer=>{
+    const ready=footer.querySelector(".footer-ready"),text=[...ready.childNodes].find(node=>node.nodeType===3&&node.textContent.includes("HB Elektroniker"));
+    const status=footer.querySelector("#status"),frame=footer.getBoundingClientRect(),readyBox=ready.getBoundingClientRect(),statusBox=status.getBoundingClientRect();
+    if(!text)return {visibleIdentity:false};
+    const start=text.textContent.indexOf("HB Elektroniker"),range=globalThis.document.createRange();range.setStart(text,start);range.setEnd(text,start+"HB Elektroniker".length);const identity=range.getBoundingClientRect();
+    return {visibleIdentity:identity.left>=readyBox.left&&identity.right<=readyBox.right&&identity.top>=frame.top&&identity.bottom<=frame.bottom,height:frame.height,inside:frame.top>=0&&frame.bottom<=globalThis.innerHeight,statusReachable:statusBox.width>0&&statusBox.height>0&&status.getAttribute("role")==="status"};
+  });
+  assert.equal(footerProof.visibleIdentity,true,"the native footer visibly identifies HB Elektroniker without hiding behind ellipsis");
+  assert.equal(footerProof.height,38,"the original native footer remains38px high");
+  assert.equal(footerProof.inside,true,"the fixed native footer remains inside the viewport");
+  assert.equal(footerProof.statusReachable,true,"the original live status region remains reachable");
 
   const menu = page.locator(".topbar .top-menu");
   const controls = menu.locator(".top-menu-button");
@@ -800,7 +811,7 @@ try {
   assert.equal(await page.locator(".studio-panel-title").innerText(),"SCENE 01 / 3D MOCKUP ROOM","the studio heading matches the approved room label");
   assert.equal(await page.locator(".scene-title b").innerText(),"STUDIO MOOD • RGBW PREVIEW","the live preview badge identifies the studio RGBW view");
   assert.equal(await page.locator(".scene-title small").innerText(),"Scene view • virtual RGBW previsualization","the preview subtitle describes the live virtual view accurately");
-  assert.match(await page.locator(".footer-ready").innerText(),/^● READY · Studio Mood \/ Scene 01 · 3D \/ Virtual DMX · Unsaved project$/,"footer status matches the approved project, scene, mode, and save summary");
+  assert.match(await page.locator(".footer-ready").innerText(),/^● HB Elektroniker · READY · Studio Mood \/ Scene 01 · 3D \/ Virtual DMX · Unsaved project$/,"footer visibly identifies the company and retains the complete project, scene, mode, and save summary");
   const hdDownloadReady=page.waitForEvent("download");
   await clickCommand("export","#export-viewport");
   const hdDownload=await hdDownloadReady,hdBytes=await readFile(await hdDownload.path());
