@@ -1,3 +1,5 @@
+import {landingText,localizeLandingMarkup} from "./landing-i18n.js";
+import {localeNames,supportedLocales} from "../i18n.js";
 import {companyBrandsMarkup,companyLinksMarkup} from "./company-shell.js";
 import { applyRoomLightingLook, roomLightingLooks } from "../domain/room-lighting-looks.js";
 import { createStudioMoodProject } from "../domain/studio-mood.js";
@@ -25,12 +27,13 @@ export function createLandingSample(id, level = 100) {
   return project;
 }
 
-export function landingMarkup() {
-  return `<section id="top" class="marketing-home">
+export function landingMarkup({locale="en",theme="dark"}={}) {
+  const languageOptions=supportedLocales.map(id=>'<option value="'+id+'" '+(id===locale?"selected":"")+'>'+localeNames[id]+'</option>').join("");
+  return localizeLandingMarkup(`<section id="top" class="marketing-home">
     <header class="marketing-header">
       <div class="product-company-identity"><a class="marketing-brand" href="https://hephzibahbehulah.com/" aria-label="Hephzibah Behulah home"><img src="./assets/corporate/hephzibah-behulah-official.jpg" alt="Hephzibah Behulah" width="48" height="48"><span><b>HEPHZIBAH<br>BEHULAH</b></span></a>${companyBrandsMarkup()}</div>
       <nav class="marketing-nav" aria-label="Explore AdigunLightDesign"><a href="#lighting-lab" data-landing-view="preview">Live preview</a><a href="#studio-demos" data-landing-view="demos">Demos</a><a href="#studio-faq" data-landing-view="help">Help</a></nav>
-      <a class="marketing-cta" href="#AdigunStudio">Open Studio →</a>
+      <div class="marketing-preferences"><select data-landing-locale aria-label="Language">${languageOptions}</select><button type="button" data-landing-theme aria-label="Theme">${theme==="dark"?"☀":"☾"}</button></div><a class="marketing-cta" href="#AdigunStudio">Open Studio →</a>
     </header>
     <main id="landing-content" class="marketing-main" tabindex="-1">
       <section class="marketing-hero" data-landing-panel="preview" aria-labelledby="landing-title">
@@ -52,7 +55,11 @@ export function landingMarkup() {
       </section>
       <section id="studio-demos" class="marketing-section" data-landing-panel="demos" hidden aria-labelledby="demo-title">
         <div class="marketing-section-heading"><h2 id="demo-title">Watch the studio work.</h2><p>Captured in AdigunLightDesign using the same previews and timeline you can open in the editor.</p></div>
-        <div class="marketing-demos">
+        <p class="marketing-language-note">Detailed guides and recorded captions remain in English.</p><div class="marketing-demos">
+          <article>
+            <video controls muted playsinline preload="metadata" src="./demos/lightdesign-native-studio-61230b040b92.mp4" poster="./demos/lightdesign-native-studio-990731cfb205.jpg" aria-label="Complete native Studio workflow"><track kind="captions" srclang="en" label="English" src="./demos/lightdesign-native-studio-d066062f3de7.en.vtt"></video>
+            <div><h3>Complete native Studio workflow</h3><p>Edit a fixture, inspect virtual DMX, play cues, save locally and export real project and CSV files.</p><p><a href="./demos/lightdesign-native-studio-61230b040b92.mp4" download>Download film</a> · <a href="./demos/lightdesign-native-studio-990731cfb205.jpg" download>Download poster</a> · <a href="./demos/lightdesign-native-studio-d066062f3de7.en.vtt" download>English captions</a></p></div>
+          </article>
           <article>
             <video controls muted playsinline preload="metadata" src="./demos/lighting-tour.webm" aria-label="Studio room camera tour"><track kind="captions" srclang="en" label="English visual captions" src="./demos/lighting-tour.vtt"></video>
             <div><h3>Orbit a lit room</h3><p>Follow the camera tour around a room with real-time virtual lighting and editable fixtures.</p>
@@ -65,7 +72,7 @@ export function landingMarkup() {
           </article>
         </div>
       </section>
-      <div class="marketing-help-panel" data-landing-panel="help" hidden><section class="marketing-section marketing-workflow" aria-labelledby="workflow-title">
+      <div class="marketing-help-panel" data-landing-panel="help" hidden><p class="marketing-language-note">Detailed guides and recorded captions remain in English.</p><section class="marketing-section marketing-workflow" aria-labelledby="workflow-title">
         <div class="marketing-section-heading"><h2 id="workflow-title">From color study to cue sheet.</h2></div>
         <div class="marketing-capabilities">
           <article><h3>Design a palette</h3><p>Extract swatches from an image, explore harmonies, check contrast, and apply colors to a scene.</p></article>
@@ -80,10 +87,12 @@ export function landingMarkup() {
       </div>
     </main>
     <footer class="marketing-footer"><span class="marketing-footer-identity"><strong>AdigunLightDesign</strong><small>HB Elektroniker</small></span>${companyBrandsMarkup()}${companyLinksMarkup()}</footer>
-  </section>`;
+  </section>`,locale);
 }
 
-export function bindLanding(root) {
+export function bindLanding(root,{locale="en",onLocale=()=>{},onTheme=()=>{}}={}) {
+  root.querySelector("[data-landing-locale]").onchange=event=>onLocale(event.target.value);
+  root.querySelector("[data-landing-theme]").onclick=()=>onTheme();
   const canvas = root.querySelector("canvas");
   const fallback = root.querySelector("[data-preview-fallback]");
   const buttons = [...root.querySelectorAll("[data-landing-look]")];
@@ -127,7 +136,7 @@ export function bindLanding(root) {
   }, {signal:listeners.signal});
 
   function showTourState(running) {
-    tour.textContent=running ? "Stop camera tour" : "Play camera tour";
+    tour.textContent=landingText(running ? "Stop camera tour" : "Play camera tour",locale);
     tour.setAttribute("aria-pressed",String(running));
   }
 

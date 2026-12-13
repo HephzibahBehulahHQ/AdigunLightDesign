@@ -1,0 +1,55 @@
+{
+  "product": "AdigunLightDesign",
+  "sourceCommit": "d6e9b55915c0b84bc327e447750055b9589465b0",
+  "duration": 29.72,
+  "width": 1754,
+  "height": 1000,
+  "completeViewport": true,
+  "cursor": "Visible pointer follows actual browser pointer events. Native WebGL room and virtual DMX only; physical output disabled.",
+  "workflow": [
+    {
+      "time": 0,
+      "text": "Open the genuine native Studio and its editable Studio Mood room."
+    },
+    {
+      "time": 3.42,
+      "text": "Select the actual RGB strip and reduce its dimmer from 255 to 128."
+    },
+    {
+      "time": 6.765,
+      "text": "The native virtual DMX monitor reports channel 59 at 128; physical output remains disabled."
+    },
+    {
+      "time": 8.546,
+      "text": "Play the real three-cue timeline and inspect its advancing virtual channel output."
+    },
+    {
+      "time": 13.568,
+      "text": "Stop playback, then save the complete editable native project locally."
+    },
+    {
+      "time": 22.358,
+      "text": "Export the native project JSON, fixture patch CSV and cue timing CSV."
+    }
+  ],
+  "assets": [
+    {
+      "kind": "video",
+      "path": "demos/lightdesign-native-studio-61230b040b92.mp4",
+      "sha256": "61230b040b929156a2317dbb414613b3a03541ab7253e4b048e36f10ecf3c254",
+      "bytes": 1006022
+    },
+    {
+      "kind": "poster",
+      "path": "demos/lightdesign-native-studio-990731cfb205.jpg",
+      "sha256": "990731cfb205f757221941ad924915dff6123e1cee61a4bc8e035f9332af4c27",
+      "bytes": 210490
+    },
+    {
+      "kind": "captions",
+      "path": "demos/lightdesign-native-studio-d066062f3de7.en.vtt",
+      "sha256": "d066062f3de79aa92c487a4c3829acf711fe521326e56da045d2b9aa76c00061",
+      "bytes": 643
+    }
+  ]
+}
