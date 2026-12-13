@@ -616,7 +616,7 @@ async function verifyShaderFailure(browser, rootUrl) {
     });
     await page.goto(rootUrl);
     await page.locator("[data-preview-fallback]").waitFor();
-    assert.equal(await page.locator(".marketing-demos video").count(), 2, "studio recordings remain available if shaders fail");
+    assert.equal(await page.locator(".marketing-demos video").count(), 3, "all original recordings and the complete native workflow remain available if shaders fail");
     await page.getByRole("link",{name:/Open Studio/}).first().click();
     await page.locator(".webgl-unavailable").waitFor();
     assert.equal(await page.locator("#export-viewport").isDisabled(), true, "the failed preview cannot export a PNG");
