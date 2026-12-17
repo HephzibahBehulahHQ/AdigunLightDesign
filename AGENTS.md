@@ -120,3 +120,7 @@ Read `docs/M0_AUDIT.md` and the architecture documentation before changing produ
 Apply this directive to **every project and task**, regardless of repository, programming language, framework, cloud provider, or development environment.
 
 These instructions remain active wherever they have been configured until explicitly revised.
+
+## Current cinematic landing rollout
+
+Use the approved SPs top identity/five optional functional corporate links, central name/diagonal entry plus top-right native Studio entry, bottom compact icon dock and slim icon footer. All useful product-specific content and ACTUAL native canvas/engine remain functional on demand; keep the workstation/auth/data unchanged. All required code/content/media/fonts/licences/config must be local to this repo, with no required cross-owned dependency. Four written languages EN/DE/YO/PCM, reduced motion/theme/keyboard/phone, licensed media, no paid calls, and an actual private interactive owner preview precede unseen production deployment. scripts/product-release-gate.mjs and development/release-gate.json record strict evidence; never copy SPs owner exception or mark untested account/privacy passed.
