@@ -23,12 +23,14 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run check
+      - run: node scripts/lightdesign-reviewed-release.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Verify actual cinematic media and native lighting study
         run: |
           python3 -m http.server 4340 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/cinematic-preview-http.log" 2>&1 &
           node development/verify-cinematic-native.mjs
+          ALD_CHROME_PATH= node development/verify-cinematic-film.mjs
       - run: npm run verify:studio
       - name: Upload studio reference screenshots
         if: always()

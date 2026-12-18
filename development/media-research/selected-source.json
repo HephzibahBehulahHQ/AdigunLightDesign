@@ -1,0 +1,348 @@
+{
+  "id": "39472140",
+  "type": "video",
+  "attributes": {
+    "challenges_won": null,
+    "id": 39472140,
+    "slug": "dynamic-stage-lighting-with-fog-effects",
+    "description": "Bright stage lights create dramatic beams in foggy atmosphere.",
+    "width": 3840,
+    "height": 2160,
+    "status": "approved",
+    "created_at": "2026-09-11T08:48:53.000Z",
+    "updated_at": "2026-09-11T09:19:54.000Z",
+    "publish_at": "2026-09-11T10:00:26.472Z",
+    "feed_at": null,
+    "title": "Dynamic Stage Lighting with Fog Effects",
+    "aspect_ratio": 1.7777777777777777,
+    "license": "Pexels",
+    "published": true,
+    "starred": true,
+    "pending": false,
+    "user": {
+      "id": 15862958,
+      "first_name": "Sergei",
+      "last_name": "Starostin",
+      "slug": "sejio402",
+      "username": "Sejio402",
+      "location": null,
+      "avatar": {
+        "small": "https://images.pexels.com/users/avatars/15862958/sergei-starostin-127.png?auto=compress&fit=crop&h=60&w=60",
+        "medium": "https://images.pexels.com/users/avatars/15862958/sergei-starostin-127.png?auto=compress&fit=crop&h=256&w=256"
+      },
+      "hero": true,
+      "superhero": false,
+      "active_hero": true,
+      "badges": [
+        {
+          "kind": "hero",
+          "year": 2026,
+          "active": true
+        }
+      ],
+      "following": false,
+      "donation_links": [
+        {
+          "provider": "ko_fi",
+          "link_value": "https://ko-fi.com/sejio402",
+          "link_type": "url",
+          "donation_url": "https://ko-fi.com/sejio402"
+        },
+        {
+          "provider": "pay_pal",
+          "link_value": "https://paypal.me/SergeStarostin",
+          "link_type": "url",
+          "donation_url": "https://paypal.me/SergeStarostin"
+        }
+      ],
+      "instagram": "Sergh_photo",
+      "twitter": ""
+    },
+    "tags": [
+      {
+        "name": "Ambient Light",
+        "search_term": "ambient light"
+      },
+      {
+        "name": "Artistic Lighting",
+        "search_term": "artistic lighting"
+      },
+      {
+        "name": "Beam",
+        "search_term": "beam"
+      },
+      {
+        "name": "Concert",
+        "search_term": "concert"
+      },
+      {
+        "name": "Concert Atmosphere",
+        "search_term": "concert atmosphere"
+      },
+      {
+        "name": "Concert Hall",
+        "search_term": "concert hall"
+      },
+      {
+        "name": "Dark Ambiance",
+        "search_term": "dark ambiance"
+      },
+      {
+        "name": "Dark Room",
+        "search_term": "dark room"
+      },
+      {
+        "name": "Dramatic Atmosphere",
+        "search_term": "dramatic atmosphere"
+      },
+      {
+        "name": "Dramatic Light",
+        "search_term": "dramatic light"
+      },
+      {
+        "name": "Dramatic Scene",
+        "search_term": "dramatic scene"
+      },
+      {
+        "name": "Dynamic Lighting",
+        "search_term": "dynamic lighting"
+      },
+      {
+        "name": "Entertainment",
+        "search_term": "entertainment"
+      },
+      {
+        "name": "Event Lighting",
+        "search_term": "event lighting"
+      },
+      {
+        "name": "Event Production",
+        "search_term": "event production"
+      },
+      {
+        "name": "Fog",
+        "search_term": "fog"
+      },
+      {
+        "name": "Fog Effects",
+        "search_term": "fog effects"
+      },
+      {
+        "name": "Fog Machine",
+        "search_term": "fog machine"
+      },
+      {
+        "name": "Haze Effect",
+        "search_term": "haze effect"
+      },
+      {
+        "name": "Indoor Event",
+        "search_term": "indoor event"
+      },
+      {
+        "name": "Indoor Lighting",
+        "search_term": "indoor lighting"
+      },
+      {
+        "name": "Light And Shadow",
+        "search_term": "light and shadow"
+      },
+      {
+        "name": "Light Beam",
+        "search_term": "light beam"
+      },
+      {
+        "name": "Light Rays",
+        "search_term": "light rays"
+      },
+      {
+        "name": "Lighting Design",
+        "search_term": "lighting design"
+      },
+      {
+        "name": "Lighting Effects",
+        "search_term": "lighting effects"
+      },
+      {
+        "name": "Live Performance",
+        "search_term": "live performance"
+      },
+      {
+        "name": "Live Show",
+        "search_term": "live show"
+      },
+      {
+        "name": "Moody Lighting",
+        "search_term": "moody lighting"
+      },
+      {
+        "name": "Music Venue",
+        "search_term": "music venue"
+      },
+      {
+        "name": "Night Videos",
+        "search_term": "night"
+      },
+      {
+        "name": "Performance",
+        "search_term": "performance"
+      },
+      {
+        "name": "Performance Lighting",
+        "search_term": "performance lighting"
+      },
+      {
+        "name": "Set Design",
+        "search_term": "set design"
+      },
+      {
+        "name": "Show",
+        "search_term": "show"
+      },
+      {
+        "name": "Smoke",
+        "search_term": "smoke"
+      },
+      {
+        "name": "Smoky",
+        "search_term": "smoky"
+      },
+      {
+        "name": "Spotlight",
+        "search_term": "spotlight"
+      },
+      {
+        "name": "Spotlight Beam",
+        "search_term": "spotlight beam"
+      },
+      {
+        "name": "Stage Design",
+        "search_term": "stage design"
+      },
+      {
+        "name": "Stage Lighting",
+        "search_term": "stage lighting"
+      },
+      {
+        "name": "Theater",
+        "search_term": "theater"
+      },
+      {
+        "name": "Theatrical Fog",
+        "search_term": "theatrical fog"
+      },
+      {
+        "name": "Theatrical Lighting",
+        "search_term": "theatrical lighting"
+      },
+      {
+        "name": "Theatrical Production",
+        "search_term": "theatrical production"
+      },
+      {
+        "name": "Vibrant Lighting",
+        "search_term": "vibrant lighting"
+      }
+    ],
+    "liked": false,
+    "collection_ids": [],
+    "donate_url": "https://ko-fi.com/sejio402",
+    "reactions": {
+      "emotional": {
+        "reacted": false,
+        "count": 0,
+        "highlighted_reactors": []
+      },
+      "technical": {
+        "reacted": false,
+        "count": 0,
+        "highlighted_reactors": []
+      },
+      "stylistic": {
+        "reacted": false,
+        "count": 0,
+        "highlighted_reactors": []
+      }
+    },
+    "vimeo_id": null,
+    "duration": 13,
+    "fps": 29.97,
+    "processing": false,
+    "video": {
+      "src": "https://videos.pexels.com/video-files/39472140/16813001_2560_1440_30fps.mp4",
+      "preview_src": "https://videos.pexels.com/video-files/39472140/16812979_640_360_30fps.mp4",
+      "thumbnail": {
+        "small": "https://images.pexels.com/videos/39472140/pexels-photo-39472140.jpeg?auto=compress&cs=tinysrgb&h=130",
+        "medium": "https://images.pexels.com/videos/39472140/pexels-photo-39472140.jpeg?auto=compress&cs=tinysrgb&w=750",
+        "large": "https://images.pexels.com/videos/39472140/pexels-photo-39472140.jpeg?auto=compress&cs=tinysrgb&w=1440"
+      },
+      "download": "https://www.pexels.com/video/39472140/download/",
+      "download_link": "https://www.pexels.com/download/video/39472140/",
+      "video_provider": "self_hosted",
+      "video_files": [
+        {
+          "file_type": "video/mp4",
+          "quality": null,
+          "width": 640,
+          "height": 360,
+          "fps": 29.97,
+          "link": "https://videos.pexels.com/video-files/39472140/16812979_640_360_30fps.mp4",
+          "download_link": "https://www.pexels.com/download/video/39472140/?fps=29.97&h=360&w=640"
+        },
+        {
+          "file_type": "video/mp4",
+          "quality": null,
+          "width": 960,
+          "height": 540,
+          "fps": 29.97,
+          "link": "https://videos.pexels.com/video-files/39472140/16812984_960_540_30fps.mp4",
+          "download_link": "https://www.pexels.com/download/video/39472140/?fps=29.97&h=540&w=960"
+        },
+        {
+          "file_type": "video/mp4",
+          "quality": null,
+          "width": 1280,
+          "height": 720,
+          "fps": 29.97,
+          "link": "https://videos.pexels.com/video-files/39472140/16812988_1280_720_30fps.mp4",
+          "download_link": "https://www.pexels.com/download/video/39472140/?fps=29.97&h=720&w=1280"
+        },
+        {
+          "file_type": "video/mp4",
+          "quality": null,
+          "width": 1920,
+          "height": 1080,
+          "fps": 29.97,
+          "link": "https://videos.pexels.com/video-files/39472140/16812993_1920_1080_30fps.mp4",
+          "download_link": "https://www.pexels.com/download/video/39472140/?fps=29.97&h=1080&w=1920"
+        },
+        {
+          "file_type": "video/mp4",
+          "quality": null,
+          "width": 2560,
+          "height": 1440,
+          "fps": 29.97,
+          "link": "https://videos.pexels.com/video-files/39472140/16813001_2560_1440_30fps.mp4",
+          "download_link": "https://www.pexels.com/download/video/39472140/?fps=29.97&h=1440&w=2560"
+        },
+        {
+          "file_type": "video/mp4",
+          "quality": null,
+          "width": 3840,
+          "height": 2160,
+          "fps": 29.97,
+          "link": "https://videos.pexels.com/video-files/39472140/16813008_3840_2160_30fps.mp4",
+          "download_link": "https://www.pexels.com/download/video/39472140/?fps=29.97&h=2160&w=3840"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "searchable": true,
+    "policy": {
+      "delete": false,
+      "can_react": false,
+      "can_approve": false
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Dynamic Stage Lighting with Fog Effects",
+  "creator": "Sergei Starostin",
+  "creatorPage": "https://www.pexels.com/@sejio402/",
+  "sourcePage": "https://www.pexels.com/video/dynamic-stage-lighting-with-fog-effects-39472140/",
+  "sourceURL": "https://videos.pexels.com/video-files/39472140/16812993_1920_1080_30fps.mp4",
+  "license": "Pexels License",
+  "licenseURL": "https://www.pexels.com/license/",
+  "sourceSHA256": "a3ce9eee0542140e213dcc5927c7ff5de488cf5c9d8216fb5b17b0f5c6aa7cbf",
+  "adaptation": {
+    "startSeconds": 3,
+    "durationSeconds": 7,
+    "audio": "removed",
+    "operations": "Full-frame1920x1080 silent H264/VP9 transcode; no interpolation or generated content."
+  },
+  "purpose": "Real stage lighting fixture and beam atmosphere; not a demonstration of app controlling physical hardware.",
+  "review": "Root reviewed source poster/contact sheet and approved candidate integration. Final entrance review pending.",
+  "files": [
+    {
+      "path": "stage-lighting-39472140.webm",
+      "bytes": 838079,
+      "sha256": "6c245acc5e571aae1f785be43bb91045fed3097e97896e25f554d3736daf3fd2"
+    },
+    {
+      "path": "stage-lighting-39472140.jpg",
+      "bytes": 50897,
+      "sha256": "8c25d71ea92e98c7f4053612205f7f48c4fc81d4f59b9003286a4d699d9ddf77"
+    },
+    {
+      "path": "stage-lighting-39472140.mp4",
+      "bytes": 2245286,
+      "sha256": "25a1df25a4113d19a5ec6fb223c72be44925c800042ffbe0b5203624adf8a256"
+    }
+  ],
+  "cadence": "All210 decoded frames retained by mpdecimate in selected7s source; native29.97fps motion, no frame interpolation."
+}
