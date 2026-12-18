@@ -625,7 +625,9 @@ async function verifyShaderFailure(browser, rootUrl) {
         return parameter === this.COMPILE_STATUS ? false : getShaderParameter.call(this, shader, parameter);
       };
     });
-    await page.goto(rootUrl);
+    const retainedLanding = new URL(rootUrl);
+    retainedLanding.searchParams.set("cinema", "0");
+    await page.goto(retainedLanding.href);
     await page.locator("[data-preview-fallback]").waitFor();
     assert.equal(await page.locator(".marketing-demos video").count(), 3, "all original recordings and the complete native workflow remain available if shaders fail");
     await page.getByRole("link",{name:/Open Studio/}).first().click();

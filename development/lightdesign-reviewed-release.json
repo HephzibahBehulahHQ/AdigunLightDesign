@@ -325,5 +325,5 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "d4d0d4d9d9ab824fe6811b75b36770c51b68e878fed45f3154b7fb8e7bf5cdf1"
+  "sha256": "a87cd189dce3ba0f66f979035912f3f3a74400dc78ba6102e184f879e842ef2e"
 }
