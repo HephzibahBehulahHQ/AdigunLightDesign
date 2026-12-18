@@ -693,7 +693,8 @@ try {
     };
   });
   await page.emulateMedia({reducedMotion:"reduce"});
-  await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: "networkidle" });
+  // Retained full landing is exercised separately from the default cinematic entrance.
+  await page.goto(`http://127.0.0.1:${address.port}/?cinema=0`, { waitUntil: "networkidle" });
   assert.equal(await page.locator(".marketing-home").isVisible(),true,"the product landing page is the public entry point");
   assert.equal(await page.locator(".marketing-brand img").evaluate(image=>image.complete&&image.naturalWidth>0),true,"the approved corporate logo loads from the bundled product asset");
   assert.equal(await page.locator(".studio-shell").isVisible(),false,"the editor stays off the landing page until requested");
@@ -1911,7 +1912,7 @@ try {
   console.log(JSON.stringify({ viewports: reports, tools: coreTools, shapeAndTextCreation: true, measurement: true, fixtureSelection: true, paletteSwitch: true, timelinePlayback: true, projectSaveReload: true, projectJsonImportExport: true, commandMenus: true, fixtureListScroll: true, inspectorScroll: true, canvasStayedFixed: true, runtimeErrors }, null, 2));
   const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:browserType!==firefox});
   const touchPage=await touchContext.newPage();
-  await touchPage.goto(`http://127.0.0.1:${address.port}/`,{waitUntil:"networkidle"});
+  await touchPage.goto(`http://127.0.0.1:${address.port}/?cinema=0`,{waitUntil:"networkidle"});
   assert.equal(await touchPage.locator(".marketing-home").isVisible(),true,"the marketing page loads at a mobile viewport");
   await verifyAccessibility(touchPage, "phone landing page");
   assert.equal(await touchPage.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth),true,"the mobile landing page has no horizontal overflow");
