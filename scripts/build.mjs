@@ -22,6 +22,7 @@ await build({configFile:false,base:"./",publicDir:false,plugins:[contentSecurity
 cpSync("public/.well-known","dist/.well-known",{recursive:true});
 cpSync("public/assets/corporate","dist/assets/corporate",{recursive:true});
 cpSync("public/demos","dist/demos",{recursive:true});
+cpSync("public/assets/cinema","dist/assets/cinema",{recursive:true});
 cpSync("docs/HELP.md","dist/assets/studio-guide.md");
 const offlineFiles = ["index.html", ...readdirSync("dist/assets", {recursive:true, withFileTypes:true})
   .filter(entry => entry.isFile())

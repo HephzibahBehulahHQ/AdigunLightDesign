@@ -1,3 +1,4 @@
+import {bindCinematicLanding} from "./cinematic-landing.js";
 import {landingText,localizeLandingMarkup} from "./landing-i18n.js";
 import {localeNames,supportedLocales} from "../i18n.js";
 import {companyBrandsMarkup,companyLinksMarkup} from "./company-shell.js";
@@ -174,5 +175,7 @@ export function bindLanding(root,{locale="en",onLocale=()=>{},onTheme=()=>{}}={}
   };
   tour.onclick = () => renderer?.toggleTour();
   selectPanel(panel);
-  return { show, stop, remember, destroy() { remember(); listeners.abort(); stop(); } };
+  const cinema=bindCinematicLanding(root,{locale,show,stop,selectPanel,nativeSample:createLandingSample,signal:listeners.signal});
+  if(cinema)stop();
+  return { show:()=>{if(!cinema||cinema.open())show();}, stop, remember, destroy() { remember(); listeners.abort(); stop(); } };
 }
