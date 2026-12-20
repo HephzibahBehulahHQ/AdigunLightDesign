@@ -1,9 +1,8 @@
 {
   "product": "AdigunLightDesign",
-  "authorization": "root-owner-delegated-lightdesign-stage-cinema-20261218-v1",
-  "scope": "Exact reviewed LightDesign frontend and stage lighting footage only; no account/backend/hardware service changes or certification. Root approved actual desktop/phone movie frames and native proof. All canonical pending evidence remains pending.",
-  "privateURL": "https://adigunlightdesign-native-preview-20261217.balancedgnat256.chatgpt.site",
-  "reviewedPackage": "a84d4b2a60886601544d544abd4db4227a0a1cf3",
+  "authorization": "owner-bounded-account-lightdesign-20261220-v1",
+  "scope": "NEW explicit owner instruction: every one should deploy and merge ans make live. Bounded compact account, safe retry diagnostics, user-scoped device drafts and stale-session guard only. No full production privacy/profile certification. All canonical pending evidence remains pending.",
+  "reviewedPackage": "8158c0cb5d62325cd51d740c1c4cd2f0d00775ea",
   "allowedPending": [
     "cinematic-clean",
     "educational-product-truth",
@@ -31,6 +30,9 @@
     "adigunlightdesign prompt.md",
     "cloudflare/account.mjs",
     "cloudflare/index.mjs",
+    "development/account-rollout/README.md",
+    "development/account-rollout/desktop.png",
+    "development/account-rollout/mobile.png",
     "development/cinematic-native-evidence.json",
     "development/cinematic-preview.md",
     "development/media-research/pexels-39472140-source.html.gz",
@@ -124,6 +126,7 @@
     "src/audio/mood-music.js",
     "src/cinematic.css",
     "src/cloud/account.js",
+    "src/cloud/device-projects.js",
     "src/cloud/projects.js",
     "src/dmx/engine.js",
     "src/dmx/engine.ts",
@@ -245,6 +248,7 @@
     "tests/color-engine.test.js",
     "tests/cue-fade-out.test.js",
     "tests/cue-management.test.js",
+    "tests/device-projects.test.js",
     "tests/dmx-engine.test.js",
     "tests/dmx-preview.test.js",
     "tests/editor-project.test.js",
@@ -325,5 +329,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "a87cd189dce3ba0f66f979035912f3f3a74400dc78ba6102e184f879e842ef2e"
+  "sha256": "b12c3693d1f209bf967c815b1d224e20ac31f021b1fb6ddbe749b6494578e6ac",
+  "authorizationEvidence": "Owner renewed merge/deployment instruction relayed by root on 2026-12-20; this supersedes only the old unseen-preview permission condition, not any unrun functional/security test."
 }
