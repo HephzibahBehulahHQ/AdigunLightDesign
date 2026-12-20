@@ -13,6 +13,7 @@ grant usage on schema auth to authenticated,anon;
 \i /work/docs/sql/cloud-project-storage.sql
 \i /work/docs/sql/require-verified-product-session.sql
 \i /work/docs/sql/DRAFT-account-profiles.sql
+\i /work/docs/sql/20261220-profile-policy-advisor.sql
 insert into auth.users values ('11111111-1111-4111-a111-111111111111','a@example.test'),('22222222-2222-4222-a222-222222222222','b@example.test');
 insert into auth.sessions values ('33333333-3333-4333-a333-333333333333','11111111-1111-4111-a111-111111111111'),('44444444-4444-4444-a444-444444444444','22222222-2222-4222-a222-222222222222');
 insert into adigunlightdesign_private.product_accounts(user_id,login_email,password_hash) select id,email,'test-only-no-real-password' from auth.users;

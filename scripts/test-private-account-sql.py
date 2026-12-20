@@ -12,6 +12,6 @@ try:
   time.sleep(0.5)
  else:raise RuntimeError('PostgreSQL readiness timeout')
  for folder in ['docs/sql','tests']:run(['exec',name,'mkdir','-p','/work/'+folder])
- for p in ['docs/sql/product-accounts.sql','docs/sql/cloud-project-storage.sql','docs/sql/require-verified-product-session.sql','docs/sql/DRAFT-account-profiles.sql','tests/account-private-isolation.sql']:run(['cp',str(root/p),name+':/work/'+p])
+ for p in ['docs/sql/product-accounts.sql','docs/sql/cloud-project-storage.sql','docs/sql/require-verified-product-session.sql','docs/sql/DRAFT-account-profiles.sql','docs/sql/20261220-profile-policy-advisor.sql','tests/account-private-isolation.sql']:run(['cp',str(root/p),name+':/work/'+p])
  run(['exec',name,'psql','-U','postgres','-v','ON_ERROR_STOP=1','-f','/work/tests/account-private-isolation.sql'])
 finally:run(['stop',name],stdout=subprocess.DEVNULL)
