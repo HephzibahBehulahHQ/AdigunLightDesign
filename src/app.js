@@ -68,6 +68,7 @@ import {previewUnpatchedFixture,confirmAuthenticatedAction} from "./ai/authentic
 import { canFullscreen,toggleViewportFullscreen } from "./ui/fullscreen.js";
 import { groupFixtures,saveFixtureGroup } from "./domain/fixture-groups.ts";
 import { cueCsv, designTokenJson, paletteCss, paletteJson, paletteSvg, patchCsv, projectJson, safeFileStem } from "./export/formats.js";
+import {namedNativeSnapshot,nativeFileName,saveNativeProjectFile} from "./domain/native-save.js";
 import { readProjectFile } from "./domain/import-project.ts";
 import { readPaletteJson } from "./domain/import-palette.js";
 import { editorShortcut, isEditableTarget,toolShortcut,toolKeys } from "./accessibility/shortcuts.js";
@@ -113,6 +114,8 @@ if (!Object.hasOwn(previewQualities,preferences.previewQuality)) preferences.pre
 let projectPersisted=false;
 let projectDirty=false;
 let activeSavedProjectId=null;
+let activeCloudProject=null;
+let savedDestination="browser";
 let paletteVersionId=null;
 let luxProposal=null;
 let luxConfirmationPending=false;
@@ -154,7 +157,7 @@ function showGuestAccess() {
   panel.setAttribute("aria-label", t("accountTitle"));
   const message = guestStatus === "checking" ? "guestChecking" : guestStatus === "unavailable" ? "guestUnavailable" : "guestExpired";
   panel.innerHTML = `<div class="panel"><h2 aria-live="polite">${t(message)}</h2><button type="button">${t("accountTitle")}</button></div>`;
-  panel.querySelector("button").onclick = () => openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut,onProfileChange:acceptProfilePresentation});
+  panel.querySelector("button").onclick = () => openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,onSave:saveFromAccountProjects,beforeSignOut:prepareAccountSignOut,onProfileChange:acceptProfilePresentation});
   if (guestStatus === "unavailable") {
     const retry = document.createElement("button");
     retry.type = "button";
@@ -173,7 +176,7 @@ function refreshGuestAccess() {
     guestStatus = "checking";
     showGuestAccess();
   }
-  if(workspaceOwner!==null){document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();}
+  if(workspaceOwner!==null){document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");}
   const requestedAt = Date.now();
   guestCheck = account.restoreSession().then(identity => identity ? null : account.guestTrial(true)).then(remaining => {
     if (remaining === null) return;
@@ -219,6 +222,7 @@ let undoStack = [], redoStack = [], status = "", renderer = null, rendererConfig
 
 function safeParse(value) { try { return JSON.parse(value) ?? {}; } catch { return {}; } }
 function loadProject() {
+  activeCloudProject=null;savedDestination="browser";
   projectPersisted=false;
   projectDirty=false;
   activeSavedProjectId=null;
@@ -400,14 +404,15 @@ function playArrangement({seek=0,paused=false}={}) {
   updateFrame();
 }
 function downloadText(content, filename, type) { const file=new Blob([content],{type}); const link=document.createElement("a"); link.href=URL.createObjectURL(file); link.download=filename; link.click(); URL.revokeObjectURL(link.href); }
-function exportFile(kind) { if(kind==="ase"){try{downloadText(paletteAse(palette()),`${safeFileStem(palette().name)}.ase`,"application/octet-stream");status=t("aseExportLimit");}catch(error){status=error.message;}document.querySelector("#status").textContent=status;return;} const stem=safeFileStem(project.name); const exports={ project:[projectJson(project),`${stem}.ald.json`,"application/json"], palette:[paletteJson(palette()),`${stem}-palette.json`,"application/json"], css:[paletteCss(palette()),`${stem}-palette.css`,"text/css"], patch:[patchCsv(project.fixtures),`${stem}-patch.csv`,"text/csv"], cues:[cueCsv(project.cues),`${stem}-cues.csv`,"text/csv"] }; const [content,name,type]=exports[kind]; downloadText(content,name,type); status=`${name} downloaded.`; document.querySelector("#status").textContent=status; }
-function openCloudProject(document) {
+function exportFile(kind) { if(kind==="project"){saveProject(undefined,"file");return;} if(kind==="ase"){try{downloadText(paletteAse(palette()),`${safeFileStem(palette().name)}.ase`,"application/octet-stream");status=t("aseExportLimit");}catch(error){status=error.message;}document.querySelector("#status").textContent=status;return;} const stem=safeFileStem(project.name); const exports={ project:[projectJson(project),`${stem}.ald.json`,"application/json"], palette:[paletteJson(palette()),`${stem}-palette.json`,"application/json"], css:[paletteCss(palette()),`${stem}-palette.css`,"text/css"], patch:[patchCsv(project.fixtures),`${stem}-patch.csv`,"text/csv"], cues:[cueCsv(project.cues),`${stem}-cues.csv`,"text/csv"] }; const [content,name,type]=exports[kind]; downloadText(content,name,type); status=`${name} downloaded.`; document.querySelector("#status").textContent=status; }
+function openCloudProject(document,metadata) {
   const next=prepareEditorProject(document);
   requestWorkspaceReplacement(()=>{
     stopPlayback();
     undoStack=[structuredClone(project)];
     redoStack=[];
     project=next;
+    activeCloudProject=metadata?{...metadata,owner:workspaceOwner,projectId:next.id}:null;savedDestination="cloud";
     activeSavedProjectId=null;
     projectPersisted=false;
     projectDirty=true;
@@ -423,7 +428,7 @@ async function importNativeProject(file) {
   requestWorkspaceReplacement(()=>{
     stopPlayback();
     project=prepareEditorProject(result.project);
-    activeSavedProjectId=null;
+    activeCloudProject=null;activeSavedProjectId=null;
     projectPersisted=false;
     projectDirty=true;
     undoStack=[];redoStack=[];
@@ -537,50 +542,79 @@ function prepareAccountSignOut(){
   if(!projectDirty)return Promise.resolve(true);
   return new Promise(resolve=>{
     const owner=workspaceOwner,generation=workspaceGeneration;
-    const dialog=makeProjectDialog(t("unsavedChangesTitle"),'<p>'+esc(t("signOutDraftChoice"))+'</p><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="button" data-device>'+esc(t("saveOnDevice"))+'</button><button type="button" data-download>'+esc(t("downloadFile"))+'</button></div><p role="status" data-save-error></p>');
+    const dialog=makeProjectDialog(t("unsavedChangesTitle"),'<p>'+esc(t("signOutDraftChoice"))+'</p><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="button" data-device>'+esc(t("saveInBrowser"))+'</button><button type="button" data-download>'+esc(t("downloadFile"))+'</button></div><p role="status" data-save-error></p>');
     let accepted=false;
     dialog.addEventListener("close",()=>resolve(accepted),{once:true});
     dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
-    dialog.querySelector("[data-device]").onclick=()=>{if(owner!==workspaceOwner || generation!==workspaceGeneration){dialog.close();return;}if(!deviceProjects.preserveDraft(owner,project)){dialog.querySelector("[data-save-error]").textContent=t("storageUnavailable");return;}accepted=true;dialog.close();};
-    dialog.querySelector("[data-download]").onclick=()=>{if(owner!==workspaceOwner || generation!==workspaceGeneration){dialog.close();return;}downloadText(projectJson(project),`${safeFileStem(project.name)}.ald.json`,"application/json");accepted=true;dialog.close();};
+    dialog.querySelector("[data-device]").onclick=async()=>{if(owner!==workspaceOwner || generation!==workspaceGeneration){dialog.close();return;}if(await saveProject(undefined,"browser")){accepted=true;dialog.close();}};
+    dialog.querySelector("[data-download]").textContent=t(typeof globalThis.showSaveFilePicker==="function"?"saveNativeOnDevice":"downloadFile");
+    dialog.querySelector("[data-download]").onclick=async()=>{if(owner!==workspaceOwner || generation!==workspaceGeneration){dialog.close();return;}if(await saveProject(undefined,"file")){accepted=true;dialog.close();}};
     dialog.showModal();
   });
 }
-function showSaveDialog(onSave) {
-  const dialog=makeProjectDialog(t("saveProjectTitle"),'<p class="project-dialog-message">'+esc(t(workspaceOwner?"browserDeviceSaveHint":"guestDeviceSaveHint"))+'</p><label class="project-dialog-field">'+esc(t("projectName"))+'<input id="saved-project-name" maxlength="120" required value="'+esc(project.name)+'" /></label><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="submit">'+esc(t("save"))+'</button></div>');
-  const form=dialog.querySelector("form"),input=dialog.querySelector("#saved-project-name");
-  dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
-  form.onsubmit=(event)=>{event.preventDefault();const name=input.value.trim();if(!name){input.focus();return;}dialog.close();onSave(name);};
-  dialog.showModal();input.focus();input.select();
-}
-function persistProject(name) {
-  const projectCopy=structuredClone(project);
-  projectCopy.name=name;
-  projectCopy.updatedAt=new Date().toISOString();
+function persistProject(projectCopy,{copy=false}={}) {
   const records=readSavedProjects();
-  const id=activeSavedProjectId || (globalThis.crypto?.randomUUID?.() ?? ("saved-"+Date.now()+"-"+Math.random().toString(36).slice(2)));
-  const next=[...records.filter((record)=>record.id!==id),{id,name,updatedAt:projectCopy.updatedAt,project:projectCopy}];
-  if(!deviceProjects.replace(workspaceOwner,next)){projectPersisted=false;status=t("storageUnavailable");return false;}
-  project=prepareEditorProject(projectCopy);
-  activeSavedProjectId=id;
-  projectPersisted=true;
-  projectDirty=false;
-  status=t(workspaceOwner?"projectSaved":"guestProjectSaved");
-  return true;
+  const id=copy?crypto.randomUUID():(activeSavedProjectId || crypto.randomUUID());
+  const next=[...records.filter(record=>record.id!==id),{id,name:projectCopy.name,updatedAt:projectCopy.updatedAt,project:projectCopy}];
+  if(!deviceProjects.replace(workspaceOwner,next))throw new Error("storageUnavailable");
+  project=prepareEditorProject(projectCopy);activeSavedProjectId=id;
+  if(copy){activeCloudProject=null;undoStack=[];redoStack=[];}
+  projectPersisted=true;projectDirty=false;savedDestination="browser";
+  return t(workspaceOwner?"projectSaved":"guestProjectSaved");
 }
-function saveProject(onSaved) {
+function saveFromAccountProjects({copy=false,target=null}={}){return saveProject(undefined,"cloud",copy,target);}
+function saveProject(onSaved,initialDestination="",initialCopy=false,explicitCloudTarget=null) {
   const owner=workspaceOwner,generation=workspaceGeneration;
-  const announcement=document.querySelector("#project-save-announcement");
-  announcement.textContent="";
-  const save=(name)=>{
-    if(owner!==workspaceOwner || generation!==workspaceGeneration)return;
-    const saved=persistProject(name);
-    render();
-    const message=status;
-    requestAnimationFrame(()=>{announcement.textContent=message;});
-    if(saved)onSaved?.();
+  const dialogCloudTarget=explicitCloudTarget?{...explicitCloudTarget,owner,projectId:project.id}:activeCloudProject;
+  const picker=typeof globalThis.showSaveFilePicker==="function";
+  const cloud=Boolean(owner && account.projects);
+  const dialog=makeProjectDialog(t("saveProjectTitle"),'<label class="project-dialog-field">'+esc(t("projectName"))+'<input id="saved-project-name" maxlength="120" required value="'+esc(project.name)+'" /></label><label class="project-dialog-field">'+esc(t("saveDestination"))+'<select id="save-destination" required><option value="">'+esc(t("chooseSaveDestination"))+'</option><option value="browser">'+esc(t("saveInBrowser"))+'</option><option value="file">'+esc(t(picker?"saveNativeOnDevice":"downloadFile"))+'</option><option value="cloud" '+(cloud?'':'disabled')+'>'+esc(t("saveInCloud"))+'</option></select></label><p class="project-dialog-message" data-save-hint></p><label><input id="save-separate-copy" type="checkbox" /> '+esc(t("saveSeparateCopy"))+'</label><p class="project-dialog-message">'+esc(t("nativeFormatLimit"))+'</p><p role="status" data-save-feedback></p><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="submit">'+esc(t("save"))+'</button></div>');
+  const form=dialog.querySelector("form"),input=dialog.querySelector("#saved-project-name"),destination=dialog.querySelector("#save-destination"),copy=dialog.querySelector("#save-separate-copy"),feedback=dialog.querySelector("[data-save-feedback]");
+  let acknowledged=false;
+  const completion=new Promise(resolve=>dialog.addEventListener("close",()=>resolve(acknowledged),{once:true}));
+  destination.value=initialDestination;copy.checked=initialCopy;
+  const updateHint=()=>{let filename;try{filename=nativeFileName(input.value.trim() || project.name);}catch{filename=t("saveInvalidName");}dialog.querySelector("[data-save-hint]").textContent=destination.value==="browser"?t(owner?"browserDeviceSaveHint":"guestDeviceSaveHint"):destination.value==="cloud"?(!copy.checked && dialogCloudTarget?.owner===owner && dialogCloudTarget.projectId===project.id?t("cloudUpdateSaveHint")+" · r"+dialogCloudTarget.revision:t("cloudNewSaveHint")):destination.value==="file"?t(picker?"nativePickerHint":"nativeDownloadHint")+" · "+filename:t("chooseSaveDestination");};
+  destination.onchange=updateHint;copy.onchange=updateHint;input.oninput=updateHint;updateHint();
+  dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const canCommit=()=>dialog.open && owner===workspaceOwner && generation===workspaceGeneration;
+    if(!canCommit() || !destination.value)return;
+    const target=destination.value,separate=copy.checked;
+    let next;try{next=namedNativeSnapshot(project,input.value,{copy:separate});}catch(error){feedback.textContent=t(error.message);return;}
+    for(const control of form.querySelectorAll("input,select,button[type=submit]"))control.disabled=true;
+    feedback.textContent=t("cloudWorking");
+    try{
+      let message,durable=true;
+      if(target==="browser")message=persistProject(next,{copy:separate});
+      else if(target==="cloud"){
+        if(!cloud)throw new Error("authRequired");
+        const current=!separate && dialogCloudTarget?.owner===owner && dialogCloudTarget.projectId===next.id?dialogCloudTarget:null;
+        const row=current?await account.projects.update(current.id,current.revision,next):await account.projects.saveCopy(next);
+        if(!canCommit())return;
+        activeCloudProject={id:row.id,revision:row.revision,owner,projectId:next.id};project=prepareEditorProject(next);savedDestination="cloud";projectPersisted=true;projectDirty=false;
+        if(separate){activeSavedProjectId=null;undoStack=[];redoStack=[];}
+        message=t("cloudSaved");
+      }else if(target==="file"){
+        const result=await saveNativeProjectFile(next,{download:downloadText,canCommit,beforeWrite:async()=>{if(owner && (await account.requireUser()).id!==owner)throw new Error("cloudSessionChanged");}});
+        if(!canCommit())return;
+        durable=result.durable;
+        const changed=project.name!==next.name || project.id!==next.id;
+        project=prepareEditorProject(next);
+        if(separate){activeSavedProjectId=null;activeCloudProject=null;undoStack=[];redoStack=[];}
+        if(durable){savedDestination="file";projectPersisted=true;projectDirty=false;}
+        else if(changed){projectPersisted=false;projectDirty=true;}
+        message=t(durable?"nativeFileSaved":"nativeDownloadStarted");
+      }else throw new Error("saveFailed");
+      if(!canCommit())return;
+      status=message;acknowledged=durable;dialog.close();render();
+      const announcement=document.querySelector("#project-save-announcement");if(announcement)announcement.textContent=message;
+      if(durable)onSaved?.();
+    }catch(error){if(canCommit()){feedback.textContent=t(error.name==="AbortError"?"saveCancelled":["storageUnavailable","authRequired","cloudConflict","cloudRequestFailed","cloudSchemaUnavailable","cloudSessionChanged","saveInvalidName"].includes(error.message)?error.message:"saveFailed");const announcement=document.querySelector("#project-save-announcement");if(announcement)announcement.textContent=feedback.textContent;}}
+    finally{for(const control of form.querySelectorAll("input,select,button[type=submit]"))control.disabled=false;if(dialog.open)input.focus();}
   };
-  showSaveDialog(save);
+  dialog.showModal();input.focus();input.select();
+  return completion;
 }
 function showSavedProjectsDialog() {
   const generation=workspaceGeneration;
@@ -620,6 +654,7 @@ function showSavedProjectsDialog() {
 }
 function requestWorkspaceReplacement(replace) {
   const continueAction=()=>{
+    activeCloudProject=null;savedDestination="browser";
     workspaceGeneration++;
     paletteVersionId=null;
     imageAssets.clear();
@@ -845,7 +880,7 @@ function render() {
       </a>${companyBrandsMarkup()}</div>
       <div class="product-lockup"><strong>Adigun <span>Light</span> Design</strong><small>COLOR + LIGHT STUDIO</small></div>
       <div class="header-project-context" aria-label="${esc(t("project"))}: ${esc(project.name)} / ${esc(t("sceneHeader"))} ${String(displayedSceneNumber).padStart(2,"0")}"><span>${esc(project.name)}</span><b aria-hidden="true">•</b><span>${t("sceneHeader")} ${String(displayedSceneNumber).padStart(2,"0")}</span></div>
-      ${topMenuMarkup({t,locale:preferences.locale,saved:projectPersisted,user:accountPresentation()})}<button id="theme" type="button" hidden aria-label="${t("appearance")}"></button>
+      ${topMenuMarkup({t,locale:preferences.locale,saved:projectPersisted,destination:savedDestination,user:accountPresentation()})}<button id="theme" type="button" hidden aria-label="${t("appearance")}"></button>
     </header>
     <nav class="module-nav" aria-label="${t("appModules")}"><a class="product-landing-return" href="#top" aria-label="Back to AdigunLightDesign landing" title="Back to AdigunLightDesign landing">←</a><div class="workspace-modules">${nav}</div>${commandMenusMarkup}</nav>
     <main id="workspace" class="editor-layout" tabindex="-1">
@@ -1125,7 +1160,7 @@ function render() {
     composer.classList.add("bot-composer");
     composer.closest(".floating-bot").append(composer);
   }
-  cleanupTopMenu=bindTopMenu({project,t,onAccount:()=>openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut,onProfileChange:acceptProfilePresentation}),onSelect(result){
+  cleanupTopMenu=bindTopMenu({project,t,onAccount:()=>openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,onSave:saveFromAccountProjects,beforeSignOut:prepareAccountSignOut,onProfileChange:acceptProfilePresentation}),onSelect(result){
     stopPlayback();
     if(result.kind==="fixture"){preferences.fixtureId=result.id;preferences.inspectorMode="fixture";preferences.view="light";}
     else if(result.kind==="cue")preferences.cueId=result.id;
@@ -1754,7 +1789,7 @@ account.subscribe(identity=>{
     if(workspaceOwner===null && nextOwner && (projectDirty || activeSavedProjectId)){deviceProjects.preserveDraft(null,project);deviceProjects.bindGuestDraft(nextOwner,project);}
     if(projectDirty)deviceProjects.preserveDraft(workspaceOwner,project);
     deviceProjects.rotateGuest();
-    workspaceOwner=nextOwner;profilePresentation=null;
+    workspaceOwner=nextOwner;profilePresentation=null;activeCloudProject=null;
     identityChannel?.postMessage({type:"identity-changed"});
     if(nextOwner && account.profile)void account.profile.read().then(value=>acceptProfilePresentation(value,nextOwner)).catch(()=>{});
     workspaceGeneration++;
@@ -1773,7 +1808,7 @@ account.subscribe(identity=>{
 window.addEventListener("pageshow", refreshGuestAccess);
 function requestOwnerRevalidation(){
   if(!account.configured){document.body.classList.remove("account-owner-check");return;}
-  if(workspaceOwner!==null){document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();}
+  if(workspaceOwner!==null){document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");}
   if(guestCheck){ownerCheckQueued=true;return;}
   if(location.hash==="#AdigunStudio"){refreshGuestAccess();return;}
   guestCheck=account.restoreSession().catch(()=>{guestDeadline=0;guestStatus="unavailable";}).finally(()=>{guestCheck=null;if(ownerCheckQueued){ownerCheckQueued=false;requestOwnerRevalidation();return;}document.body.classList.remove("account-owner-check");});
@@ -1785,7 +1820,7 @@ window.addEventListener("pagehide",()=>{
   document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");
   for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
   workspaceGeneration++;stopPlayback();imageAssets.clear();luxService.clearProject();profilePresentation=null;luxProposal=null;luxConfirmationPending=false;paletteVersionId=null;
-  project=createStudioMoodProject();activeSavedProjectId=null;projectPersisted=false;projectDirty=false;undoStack=[];redoStack=[];render();
+  project=createStudioMoodProject();activeSavedProjectId=null;activeCloudProject=null;savedDestination="browser";projectPersisted=false;projectDirty=false;undoStack=[];redoStack=[];render();
 });
 window.addEventListener("pageshow",event=>{if(event.persisted){document.body.classList.add("account-owner-check");requestOwnerRevalidation();}});
 window.addEventListener("focus", requestOwnerRevalidation);

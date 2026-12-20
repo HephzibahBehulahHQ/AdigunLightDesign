@@ -14,7 +14,7 @@ export function cloudProjectsMarkup(t) {
   </section>`;
 }
 
-export function bindCloudProjects(dialog,{projects,t,getProject,onOpen}) {
+export function bindCloudProjects(dialog,{projects,t,getProject,onOpen,onSave}) {
   const select=dialog.querySelector("[data-cloud-project]");
   const list=dialog.querySelector("[data-cloud-list]");
   const copy=dialog.querySelector("[data-cloud-copy]");
@@ -53,18 +53,18 @@ export function bindCloudProjects(dialog,{projects,t,getProject,onOpen}) {
     showRows(await projects.list());
     return rows.length ? "cloudListLoaded" : "cloudEmpty";
   });
-  copy.onclick=()=>run(async()=>{
+  copy.onclick=()=>{if(onSave){dialog.close();onSave({copy:true});return;}return run(async()=>{
     const saved=await projects.saveCopy(getProject());
     showRows([saved,...rows],saved.id);
     return "cloudSaved";
-  });
-  update.onclick=()=>run(async()=>{
+  });};
+  update.onclick=()=>{if(onSave){const target=selected();if(target){dialog.close();onSave({target});}return;}return run(async()=>{
     const row=selected();
     if(!row) return "cloudEmpty";
     const saved=await projects.update(row.id,row.revision,getProject());
     showRows(rows.map(item=>item.id===saved.id ? saved : item),saved.id);
     return "cloudSaved";
-  });
+  });};
   remove.onclick=()=>run(async()=>{
     const row=selected();if(!row)return "cloudEmpty";
     const confirmation=dialog.ownerDocument.createElement("dialog");
@@ -80,7 +80,7 @@ export function bindCloudProjects(dialog,{projects,t,getProject,onOpen}) {
     if(!row) return "cloudEmpty";
     const project=await projects.open(row.id);
     if(dialog.open){
-      onOpen(project);
+      onOpen(project,{id:row.id,revision:row.revision});
       dialog.close();
     }
     return "cloudListLoaded";

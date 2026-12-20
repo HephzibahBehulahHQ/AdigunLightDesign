@@ -1,8 +1,8 @@
 {
   "product": "AdigunLightDesign",
-  "authorization": "owner-bounded-guest-quarantine-lightdesign-20261220-v4",
-  "scope": "NEW urgent root/owner-directed correction after independently reproduced cloned guest continuity leak. Bounded fresh-document guest nonce, persistent claim fences and provenance checks, unproven pending import quarantine, truthful document-only guest Save labels and preserved explicit native file workflows. No cross-document CAS or full hosted two-account privacy claim; all canonical pending evidence remains pending.",
-  "reviewedPackage": "5a77c35c8ea900652fc55d2484492632914fbb07",
+  "authorization": "owner-bounded-native-destination-lightdesign-20261220-v5",
+  "scope": "NEW explicit owner requirement: Save on this device invokes the real native file picker; browser storage is labelled Save in this browser. Bounded unified named destination chooser, genuine existing cloud revision operations and native .ald.json picker/download, independent copy identity, cancellation/no hidden writes, verified-owner prewrite and private dialog concealment. Real hosted two-account and owner OS picker acceptance remain pending; all canonical pending evidence remains pending.",
+  "reviewedPackage": "7c6c07756948a632a47027363651e5b25ed4f256",
   "allowedPending": [
     "cinematic-clean",
     "educational-product-truth",
@@ -159,6 +159,7 @@
     "src/domain/image-palette.ts",
     "src/domain/import-palette.js",
     "src/domain/import-project.ts",
+    "src/domain/native-save.js",
     "src/domain/palette-store.js",
     "src/domain/palette-store.ts",
     "src/domain/palette-versions.ts",
@@ -296,6 +297,7 @@
     "tests/lux-service-panel.test.js",
     "tests/mood-music.test.js",
     "tests/native-actions.test.js",
+    "tests/native-save.test.js",
     "tests/native-session-roundtrip.test.mjs",
     "tests/offline-updates.test.js",
     "tests/openai-lux.test.js",
@@ -340,6 +342,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "9d6db2552764f330ebce317a9787c8f4be6c907dea434e9ca5dcafe00bbfc025",
+  "sha256": "5ae5aa009d71eef93b65dd71bc0d70fadbfe336f3168b3727c7537fd9d081955",
   "authorizationEvidence": "Owner renewed merge/deployment direction and root centrally applied profile DDL381e08 and policy followup5c4e42 on2026-12-20 after scoped review. No existing source approval copied; root owns release-window coordination."
 }

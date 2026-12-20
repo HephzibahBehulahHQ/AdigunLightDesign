@@ -4,7 +4,7 @@ import {escapeHtml as esc} from "./html.js";
 const flows=new WeakMap();
 const activeDialogs=new WeakMap();
 
-export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,onProfileChange,documentRef=document}){
+export function openAccountDialog({account,t,getProject,onOpen,onSave,beforeSignOut,onProfileChange,documentRef=document}){
   const existing=activeDialogs.get(account);
   if(existing?.open)return existing;
   const flow=flows.get(account) ?? {email:"",mode:"sign-in",waiting:false};
@@ -127,7 +127,7 @@ export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,onP
         catch(error){if(!closed && profileEpoch===epoch && account.user?.id===owner)render(t(error.message));}
       };
     }
-    if(cloud && view==="projects")bindCloudProjects(dialog,{projects:account.projects,t,getProject,onOpen});
+    if(cloud && view==="projects")bindCloudProjects(dialog,{projects:account.projects,t,getProject,onOpen,onSave});
     if(flow.busy)dialog.querySelectorAll("button:not(.menu-dialog-close)").forEach(button=>{button.disabled=true;});
   }
 

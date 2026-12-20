@@ -260,20 +260,23 @@ async function verifyVirtualPlayback(browser, studioUrl) {
       };
     }, originalStorageWriter);
     try {
+      await page.selectOption("#save-destination","browser");
       await projectName.fill("Failed save");
       await projectName.press("Enter");
-      await projectDialog.waitFor({state:"detached"});
+      await page.locator("[data-save-feedback]").filter({hasText:messages.en.storageUnavailable}).waitFor();
       await page.waitForFunction(message =>
         globalThis.document.querySelector("#project-save-announcement")?.textContent === message, messages.en.storageUnavailable);
       assert.equal(await page.locator("#project-name").inputValue(), projectNameBeforeSave, "a failed save preserves the working project name");
       assert.equal(await page.evaluate(() => globalThis.localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)), null,
         "a failed save creates no saved project");
+      await page.locator(".project-dialog [data-cancel]").click();
     } finally {
       await page.evaluate(originalWrite => {globalThis.Storage.prototype.setItem = originalWrite;}, originalStorageWriter);
       await originalStorageWriter.dispose();
     }
     await page.keyboard.press("Control+s");
     await requireFocus(projectName, "the project remains saveable after browser storage recovers");
+    await page.selectOption("#save-destination","browser");
     await projectName.fill("Keyboard acceptance");
     await projectName.press("Enter");
     await projectDialog.waitFor({state:"detached"});
@@ -568,6 +571,7 @@ async function verifyOfflineStudio(browser) {
     const context = await browser.newContext({viewport:{width:1440,height:900}, acceptDownloads:true});
     try {
       const page = await context.newPage();
+      await page.addInitScript(()=>{globalThis.showSaveFilePicker=undefined;});
       const openMenu = name => page.locator(`[data-command-menu-trigger="${name}"]`).click();
       await page.goto(`http://127.0.0.1:${address.port}/#AdigunStudio`);
       await page.waitForFunction(() => Boolean(globalThis.navigator.serviceWorker.controller));
@@ -588,9 +592,10 @@ async function verifyOfflineStudio(browser) {
       await openMenu("project");
       await page.locator("#save").click();
       await page.locator("#saved-project-name").fill("Offline acceptance");
+  await page.selectOption("#save-destination","browser");
       await page.locator('.project-dialog [type="submit"]').click();
       await openMenu("export");
-      const [nativeDownload]=await Promise.all([page.waitForEvent("download"),page.locator('[data-export="project"]').click()]);
+      const [nativeDownload]=await Promise.all([page.waitForEvent("download"),(async()=>{await page.locator('[data-export="project"]').click();await page.locator(".project-dialog button[type=submit]").click();})()]);
       const nativePath=await nativeDownload.path();
       await context.setOffline(true);
       await page.reload();
@@ -692,6 +697,7 @@ try {
   const runtimeErrors = [];
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   await page.addInitScript(()=>{
+    globalThis.showSaveFilePicker=undefined;
     localStorage.setItem("adigunlightdesign/project-v1",JSON.stringify({name:"stale working copy"}));
     globalThis.studioRendererStarts=0;
     const getContext=globalThis.HTMLCanvasElement.prototype.getContext;
@@ -832,7 +838,7 @@ try {
     await openCommandMenu("export");
     const [download] = await Promise.all([
       page.waitForEvent("download", { timeout: 15000 }),
-      page.locator(selector).click(),
+      (async()=>{await page.locator(selector).click();if(extension===".ald.json")await page.locator(".project-dialog button[type=submit]").click();})(),
     ]);
     assert.ok(download.suggestedFilename().endsWith(extension), `export uses the ${extension} extension`);
     return readFile(await download.path());
@@ -1414,6 +1420,7 @@ try {
   assert.ok(portablePalette.colors.some(color=>!color.locked && priorColors.get(color.id)?.hex!==color.hex),"harmony reroll changes at least one unlocked swatch");
   await clickCommand("project","#save");
   await page.locator("#saved-project-name").fill("Studio Acceptance");
+  await page.selectOption("#save-destination","browser");
   await page.locator(".project-dialog button[type=submit]").click();
   assert.equal(await page.locator(".header-save-status").innerText(),"Saved in this page","explicit Save marks the named project as saved");
   const savedRecord=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)).projects[0]);
@@ -1451,6 +1458,7 @@ try {
   assert.ok(secondSceneCueId,"a cue can be captured in the selected scene");
   const cueExportPromise=page.waitForEvent("download");
   await clickCommand("export",'[data-export="project"]');
+  await page.locator(".project-dialog button[type=submit]").click();
   const cueExport=await cueExportPromise, cueExportPath=await cueExport.path();
   const persistedSecondSceneCue=JSON.parse(await readFile(cueExportPath,"utf8")).cues.find(cue=>cue.id===secondSceneCueId);
   assert.equal(persistedSecondSceneCue.sceneId,"acceptance-secondary-scene","new cues store their owning scene id");
@@ -1760,6 +1768,7 @@ try {
   await clickCommand("project","#save");
   assert.equal(await page.locator("#saved-project-name").inputValue(),"Studio Acceptance","manual resave always exposes the current native name");
   await page.locator("#saved-project-name").fill("Renamed Studio Acceptance");
+  await page.selectOption("#save-destination","browser");
   await page.locator(".project-dialog button[type=submit]").click();
   assert.equal(await page.locator("#project-name").inputValue(),"Renamed Studio Acceptance","the saved document retains the chosen rename");
   const renamedRecords=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)).projects);
@@ -1768,7 +1777,7 @@ try {
   await openCommandMenu("export");
   const [projectExport]=await Promise.all([
     page.waitForEvent("download"),
-    page.locator('[data-export="project"]').click(),
+    (async()=>{await page.locator('[data-export="project"]').click();await page.locator(".project-dialog button[type=submit]").click();})(),
   ]);
   const exportPath = await projectExport.path();
   assert.ok(exportPath, "Project JSON export produces a file");
@@ -1797,6 +1806,7 @@ try {
   await clickCommand("project","#new-project");
   await page.locator(".project-dialog [data-save]").click();
   await page.locator("#saved-project-name").fill("Imported acceptance");
+  await page.selectOption("#save-destination","browser");
   await page.locator(".project-dialog button[type=submit]").click();
   await page.waitForFunction(()=>globalThis.document.querySelector("#project-name")?.value==="Studio Mood");
   await openFixtureList();
