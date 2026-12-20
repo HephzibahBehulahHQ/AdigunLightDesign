@@ -1,8 +1,8 @@
 {
   "product": "AdigunLightDesign",
-  "authorization": "owner-bounded-saving-isolation-lightdesign-20261220-v3",
-  "scope": "NEW explicit owner requirement for named manual saves and same-computer account isolation; bounded native title persistence, distinct actual download/device labels, first-owner guest continuity, fail-closed logout and owner revalidation. Full hosted two-account privacy and all canonical pending evidence remain pending.",
-  "reviewedPackage": "595d76930ff473f5fbd9b572f32155149c3eeac9",
+  "authorization": "owner-bounded-guest-quarantine-lightdesign-20261220-v4",
+  "scope": "NEW urgent root/owner-directed correction after independently reproduced cloned guest continuity leak. Bounded fresh-document guest nonce, persistent claim fences and provenance checks, unproven pending import quarantine, truthful document-only guest Save labels and preserved explicit native file workflows. No cross-document CAS or full hosted two-account privacy claim; all canonical pending evidence remains pending.",
+  "reviewedPackage": "5a77c35c8ea900652fc55d2484492632914fbb07",
   "allowedPending": [
     "cinematic-clean",
     "educational-product-truth",
@@ -340,6 +340,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "d73107e6149eb837b1ebd5963f12dae2b78ba0af9cac8bea81b022359537f2f2",
+  "sha256": "9d6db2552764f330ebce317a9787c8f4be6c907dea434e9ca5dcafe00bbfc025",
   "authorizationEvidence": "Owner renewed merge/deployment direction and root centrally applied profile DDL381e08 and policy followup5c4e42 on2026-12-20 after scoped review. No existing source approval copied; root owns release-window coordination."
 }

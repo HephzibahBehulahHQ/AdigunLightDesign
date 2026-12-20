@@ -279,7 +279,7 @@ async function verifyVirtualPlayback(browser, studioUrl) {
     await projectDialog.waitFor({state:"detached"});
     await requireFocus(projectMenu, "saving returns focus to the Project menu after rendering");
     await page.waitForFunction(message =>
-      globalThis.document.querySelector("#project-save-announcement")?.textContent === message, messages.en.projectSaved);
+      globalThis.document.querySelector("#project-save-announcement")?.textContent === message, messages.en.guestProjectSaved);
     assert.equal(await originalAnnouncement.evaluate(element =>
       element === globalThis.document.querySelector("#project-save-announcement")), true,
     "the save result updates the same live region across a studio redraw");
@@ -589,6 +589,9 @@ async function verifyOfflineStudio(browser) {
       await page.locator("#save").click();
       await page.locator("#saved-project-name").fill("Offline acceptance");
       await page.locator('.project-dialog [type="submit"]').click();
+      await openMenu("export");
+      const [nativeDownload]=await Promise.all([page.waitForEvent("download"),page.locator('[data-export="project"]').click()]);
+      const nativePath=await nativeDownload.path();
       await context.setOffline(true);
       await page.reload();
       assert.ok(await page.evaluate(() => Boolean(globalThis.navigator.serviceWorker.controller)), "the production studio reopens from its installed release offline");
@@ -599,8 +602,11 @@ async function verifyOfflineStudio(browser) {
       await page.locator(".top-menu-dialog[open] .menu-dialog-close").click();
       await openMenu("project");
       await page.locator("#open-project").click();
-      await page.locator("[data-open-saved]").filter({hasText:"Offline acceptance"}).click();
-      assert.equal(await page.locator("#project-name").inputValue(), "Offline acceptance", "a local project can be reopened offline");
+      assert.equal(await page.locator("[data-open-saved]").count(),0,"offline guest reload does not inherit old guest ownership");
+      await page.locator(".project-dialog [data-import]").click();
+      await page.locator("#project-file").setInputFiles(nativePath);
+      await page.waitForFunction(()=>globalThis.document.querySelector("#project-name")?.value==="Offline acceptance");
+      assert.equal(await page.locator("#project-name").inputValue(), "Offline acceptance", "an explicitly chosen native file can be opened offline");
       await openMenu("export");
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export-pdf").click()]);
       const pdf = await PDFDocument.load(await readFile(await download.path()));
@@ -1409,7 +1415,7 @@ try {
   await clickCommand("project","#save");
   await page.locator("#saved-project-name").fill("Studio Acceptance");
   await page.locator(".project-dialog button[type=submit]").click();
-  assert.equal(await page.locator(".header-save-status").innerText(),"Saved locally","explicit Save marks the named project as saved");
+  assert.equal(await page.locator(".header-save-status").innerText(),"Saved in this page","explicit Save marks the named project as saved");
   const savedRecord=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)).projects[0]);
   assert.equal(await page.evaluate(()=>localStorage.getItem("adigunlightdesign/saved-projects-v1")),null,"new saves never write the legacy shared project namespace");
   assert.equal(savedRecord.project.palettes[0].harmonyType,"square","the project saves its harmony");
@@ -1422,7 +1428,10 @@ try {
   assert.equal(await page.locator("#scene-select option").count(),1,"saved projects are not restored automatically after refresh");
   assert.equal(await page.locator("#harmony").inputValue(),"analogous","a fresh project uses its own starter harmony");
   await clickCommand("project","#open-project");
-  await page.locator('[data-open-saved]').filter({hasText:"Studio Acceptance"}).click();
+  assert.equal(await page.locator("[data-open-saved]").count(),0,"guest records from a prior document are quarantined");
+  await page.locator(".project-dialog [data-import]").click();
+  await page.locator("#project-file").setInputFiles({name:"owner-chosen-study.ald.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(savedRecord.project))});
+  await page.waitForFunction(()=>globalThis.document.querySelectorAll("#scene-select option").length===2);
   assert.equal(await page.locator("#scene-select option").count(), 2, "Open explicitly loads the selected saved project");
   assert.equal(await page.locator("#harmony").inputValue(),"square","reopening restores the project harmony");
   const reopenedPalette=JSON.parse(await downloadExportFile('[data-export="palette"]',".json"));
@@ -1754,8 +1763,8 @@ try {
   await page.locator(".project-dialog button[type=submit]").click();
   assert.equal(await page.locator("#project-name").inputValue(),"Renamed Studio Acceptance","the saved document retains the chosen rename");
   const renamedRecords=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)).projects);
-  assert.equal(renamedRecords.find(record=>record.id===savedRecord.id)?.name,"Renamed Studio Acceptance","renaming updates the existing device record instead of reverting its old title");
-  assert.equal(await page.locator(".header-save-status").innerText(),"Saved locally","the active project is saved before export");
+  assert.equal(renamedRecords.find(record=>record.project.id===savedRecord.project.id)?.name,"Renamed Studio Acceptance","renaming updates the existing device record instead of reverting its old title");
+  assert.equal(await page.locator(".header-save-status").innerText(),"Saved in this page","the active project is saved before export");
   await openCommandMenu("export");
   const [projectExport]=await Promise.all([
     page.waitForEvent("download"),
@@ -1772,11 +1781,11 @@ try {
   await page.reload();
   assert.equal(await page.locator("#project-name").inputValue(), "Studio Mood", "refresh does not auto-open the last saved project");
   await clickCommand("project","#open-project");
-  await page.locator(".project-dialog [data-open-saved]").filter({hasText:"Studio Acceptance"}).click();
-  assert.equal(await page.locator("#project-name").inputValue(),"Renamed Studio Acceptance","Open loads the saved project by choice");
-  await clickCommand("project","#open-project");
+  assert.equal(await page.locator("[data-open-saved]").count(),0,"a new guest document cannot open the prior document records");
   await page.locator(".project-dialog [data-import]").click();
   await page.locator("#project-file").setInputFiles(exportPath);
+  await page.waitForFunction(()=>globalThis.document.querySelector("#project-name")?.value==="Renamed Studio Acceptance");
+  assert.equal(await page.locator("#project-name").inputValue(),"Renamed Studio Acceptance","explicitly chosen native file retains its name");
   await page.waitForFunction(() => globalThis.document.querySelector(".header-save-status")?.textContent.trim() === "Unsaved project");
   assert.equal(await page.locator("#project-name").inputValue(), "Renamed Studio Acceptance", "Import project JSON opens the selected file");
   const roundTrippedProject=JSON.parse(await downloadExportFile(projectExportSelector, ".ald.json"));
