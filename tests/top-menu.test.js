@@ -7,7 +7,7 @@ test("top menu preserves requested order and treats anonymous or absent sessions
   const t=key=>translate("en",key),options={t,locale:"en",saved:true};
   const html=topMenuMarkup(options),ids=['header-save-status','account-menu','id="locale"','settings-menu','search-menu','help-menu'];
   const positions=ids.map(id=>html.indexOf(id));assert.ok(positions.every((position,index)=>position>=0 && (!index || position>positions[index-1])));
-  assert.ok(html.includes("Saved locally"));assert.ok(html.includes('is-guest'));assert.ok(!html.includes('is-signed-in'));
+  assert.ok(html.includes("Saved in this page"));assert.ok(html.includes('is-guest'));assert.ok(!html.includes('is-signed-in'));
   assert.ok(topMenuMarkup({...options,user:{id:"test",is_anonymous:true}}).includes('is-guest'));
   assert.ok(topMenuMarkup({...options,user:{id:"test",is_anonymous:false}}).includes('is-signed-in'));
   assert.ok(!topMenuMarkup({...options,saved:false}).includes("Saved locally"));

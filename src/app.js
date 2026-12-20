@@ -547,7 +547,7 @@ function prepareAccountSignOut(){
   });
 }
 function showSaveDialog(onSave) {
-  const dialog=makeProjectDialog(t("saveProjectTitle"),'<p class="project-dialog-message">'+esc(t("browserDeviceSaveHint"))+'</p><label class="project-dialog-field">'+esc(t("projectName"))+'<input id="saved-project-name" maxlength="120" required value="'+esc(project.name)+'" /></label><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="submit">'+esc(t("save"))+'</button></div>');
+  const dialog=makeProjectDialog(t("saveProjectTitle"),'<p class="project-dialog-message">'+esc(t(workspaceOwner?"browserDeviceSaveHint":"guestDeviceSaveHint"))+'</p><label class="project-dialog-field">'+esc(t("projectName"))+'<input id="saved-project-name" maxlength="120" required value="'+esc(project.name)+'" /></label><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="submit">'+esc(t("save"))+'</button></div>');
   const form=dialog.querySelector("form"),input=dialog.querySelector("#saved-project-name");
   dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
   form.onsubmit=(event)=>{event.preventDefault();const name=input.value.trim();if(!name){input.focus();return;}dialog.close();onSave(name);};
@@ -565,7 +565,7 @@ function persistProject(name) {
   activeSavedProjectId=id;
   projectPersisted=true;
   projectDirty=false;
-  status=t("projectSaved");
+  status=t(workspaceOwner?"projectSaved":"guestProjectSaved");
   return true;
 }
 function saveProject(onSaved) {
@@ -1751,7 +1751,7 @@ account.subscribe(identity=>{
   if(nextOwner!==workspaceOwner){
     // Preserve the previous canvas under its previous owner before clearing it.
     // It is recoverable only after explicitly reopening that owner's draft.
-    if(workspaceOwner===null && nextOwner && (projectDirty || activeSavedProjectId))deviceProjects.bindGuestDraft(nextOwner,project);
+    if(workspaceOwner===null && nextOwner && (projectDirty || activeSavedProjectId)){deviceProjects.preserveDraft(null,project);deviceProjects.bindGuestDraft(nextOwner,project);}
     if(projectDirty)deviceProjects.preserveDraft(workspaceOwner,project);
     deviceProjects.rotateGuest();
     workspaceOwner=nextOwner;profilePresentation=null;
