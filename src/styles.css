@@ -1117,3 +1117,6 @@ body:not(.studio-route) .studio-shell { display:none; }
 .account-dialog .menu-dialog-close { border:0; background:var(--panel); }
 
 .account-avatar { width:64px; height:64px; border-radius:50%; object-fit:cover; }
+
+.account-header-avatar { width:24px; height:24px; object-fit:cover; border-radius:50%; }
+.account-product-name { margin:4px 0; color:var(--cyan); font-size:11px; letter-spacing:.06em; }

@@ -4,7 +4,7 @@ import {escapeHtml as esc} from "./html.js";
 const flows=new WeakMap();
 const activeDialogs=new WeakMap();
 
-export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,documentRef=document}){
+export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,onProfileChange,documentRef=document}){
   const existing=activeDialogs.get(account);
   if(existing?.open)return existing;
   const flow=flows.get(account) ?? {email:"",mode:"sign-in",waiting:false};
@@ -28,7 +28,7 @@ export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,doc
     if(profileOwner!==user?.id){profileOwner=user?.id;profileReady=false;profileAvailable=true;profileValue={displayName:"",avatar:""};}
     if(user && account.profile && !profileReady && !profileLoading){
       profileLoading=true;const owner=user.id;
-      account.profile.read().then(value=>{if(closed || account.user?.id!==owner)return;profileValue=value;profileReady=true;render();}).catch(error=>{if(!closed && account.user?.id===owner){profileReady=true;profileAvailable=error.message!=="profileUnavailable";render(t(error.message));}}).finally(()=>{profileLoading=false;if(!closed && !profileReady && account.user)render();});
+      account.profile.read().then(value=>{if(closed || account.user?.id!==owner)return;profileValue=value;profileReady=true;onProfileChange?.(value,owner);render();}).catch(error=>{if(!closed && account.user?.id===owner){profileReady=true;profileAvailable=error.message!=="profileUnavailable";render(t(error.message));}}).finally(()=>{profileLoading=false;if(!closed && !profileReady && account.user)render();});
     }
     const profileMarkup=account.profile?`<form data-account-profile>${profileValue.avatar?`<img class="account-avatar" src="${esc(profileValue.avatar)}" alt="${esc(t("profileImage"))}"/>`:""}<label>${t("profileName")}<input name="displayName" maxlength="120" value="${esc(profileValue.displayName)}" ${!profileReady || !profileAvailable?"disabled":""}/></label><label>${t("profileImage")}<input name="avatar" type="file" accept="image/png,image/jpeg,image/webp" ${!profileReady || !profileAvailable?"disabled":""}/></label><p>${t("profileImageLimit")}</p><button type="button" data-avatar-remove ${!profileReady || !profileAvailable?"disabled":""}>${t("profileRemoveImage")}</button><button ${!profileReady || !profileAvailable?"disabled":""}>${t("profileSave")}</button></form>`:"";
     const signedIn=`<p>${esc(user?.email ?? "")}</p>${view==="projects"?`<button data-account-profile-view>${t("profileBack")}</button>`:profileMarkup}${cloud && view!=="projects"?`<button data-account-projects>${t("cloudProjects")}</button>`:""}<button data-account-signout>${t("authSignOut")}</button>`;
@@ -49,7 +49,7 @@ export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,doc
         };tick();retryTimer=setInterval(tick,1000);retryTimer?.unref?.();
       }
     };
-    dialog.innerHTML=`<form method="dialog"><button aria-label="${esc(t("close"))}" class="menu-dialog-close">×</button></form><h2>${t("accountTitle")}</h2>${!account.configured ? `<p>${t("authUnavailable")}</p>` : user ? signedIn : tabs+credentials}${cloud && view==="projects" ? cloudProjectsMarkup(t) : ""}<p role="status" aria-live="polite" data-account-error></p>`;
+    dialog.innerHTML=`<form method="dialog"><button aria-label="${esc(t("close"))}" class="menu-dialog-close">×</button></form><p class="account-product-name">AdigunLightDesign</p><h2>${t("accountTitle")}</h2>${!account.configured ? `<p>${t("authUnavailable")}</p>` : user ? signedIn : tabs+credentials}${cloud && view==="projects" ? cloudProjectsMarkup(t) : ""}<p role="status" aria-live="polite" data-account-error></p>`;
     feedback().textContent=message;
     if(flow.retryAt>Date.now())report({message:"authCodeWait"});
     dialog.querySelectorAll("[data-account-mode]").forEach(button=>button.onclick=()=>{email=dialog.querySelector("[data-account-signin]")?.elements.email.value ?? email;mode=button.dataset.accountMode;render();});
@@ -122,7 +122,7 @@ export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,doc
       profileForm.onsubmit=async event=>{
         event.preventDefault();const owner=account.user?.id;
         profileForm.querySelectorAll("button").forEach(button=>{button.disabled=true;});
-        try{const saved=await account.profile.save(profileValue);if(!closed && account.user?.id===owner){profileValue=saved;render(t("profileSaved"));}}
+        try{const saved=await account.profile.save(profileValue);if(!closed && account.user?.id===owner){profileValue=saved;onProfileChange?.(saved,owner);render(t("profileSaved"));}}
         catch(error){if(!closed && account.user?.id===owner)render(t(error.message));}
       };
     }
