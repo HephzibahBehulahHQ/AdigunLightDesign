@@ -12,13 +12,16 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
       body:JSON.stringify(payload),signal:signal ?? AbortSignal.timeout(15000)
     });
     const result=await response.json().catch(()=>null);
-    if(!response.ok || !result)throw new Error({
+    if(!response.ok || !result){const error=new Error({
       "invalid-product-credentials":"authSignInFailed",
       "invalid-or-expired-email-code":"authInvalidCode",
       "email-code-request-required":"authCodeRestart",
       "wait-and-retry":"authCodeWait",
       "product-account-not-authorized":"authProductNotAuthorized"
     }[result?.error] || "authUnavailable");
+      if(Number.isSafeInteger(result?.retryAfterSeconds) && result.retryAfterSeconds>0 && result.retryAfterSeconds<=86400)error.retryAfterSeconds=result.retryAfterSeconds;
+      throw error;
+    }
     return result;
   }
   const emit=()=>{for(const listener of listeners)listener(user ? {...user} : null);};
@@ -97,7 +100,9 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
   const projects=typeof client?.schema==="function" ? createCloudProjectStore({
     client,
     async withUser(operation){
+      const expectedUser=user?.id;
       const identity=await requireIdentity();
+      if(!expectedUser || identity.id!==expectedUser)throw new Error("cloudSessionChanged");
       const version=generation;
       const result=await operation(identity.id);
       if(disposed || generation!==version || user?.id!==identity.id) throw new Error("cloudSessionChanged");

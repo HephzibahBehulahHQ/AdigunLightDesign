@@ -37,7 +37,7 @@ async function handleRequest(request, env, origin) {
     const body = await request.json().catch(() => null);
     const bucket = body?.step === "guest" ? "guest:" : "ip:";
     if (!(await env.ACCOUNT_LIMITER.limit({ key: bucket + ip })).success)
-      return reply(429, { error: "wait-and-retry" });
+      return limited("application-ip");
     if (body?.step === "sign-out") return reply(200, { step: "signed-out" }, cookie("", 0, sessionCookieName));
     if (body?.step === "session") return await restoreSession(request, env) ?? reply(200, { step: "signed-out" });
     if (body?.step === "guest") return await guestTrial(body, request, env);
@@ -106,7 +106,7 @@ async function begin(body, env, origin) {
       })
     ).success
   ) {
-    return reply(429, { error: "wait-and-retry" });
+    return limited("application-email");
   }
 
   const passwordProof = await mac(
@@ -125,7 +125,7 @@ async function begin(body, env, origin) {
     email,
     create_user: mode === "register",
   });
-  if (sent.status === 429) return reply(429, { error: "wait-and-retry" });
+  if (sent.status === 429) return limited("provider-otp",sent);
   if (!sent.ok) {
     const detail = await sent.json().catch(() => null);
     const code = detail?.error_code ?? detail?.code;
@@ -167,7 +167,7 @@ async function verify(body, request, env, origin) {
     token: body.code,
     type: "email",
   });
-  if (checked.status === 429) return reply(429, { error: "wait-and-retry" });
+  if (checked.status === 429) return limited("provider-verification",checked);
   if (checked.status >= 500)
     return reply(503, { error: "account-unavailable" });
   if (!checked.ok)
@@ -313,6 +313,14 @@ async function rpc(env, name, data, token) {
   return allowed;
 }
 
+function limited(reason,response){
+  // Diagnostics deliberately exclude addresses, IPs, credentials and provider bodies.
+  console.warn(JSON.stringify({event:"account-rate-limit",reason}));
+  const raw=response?.headers.get("Retry-After");
+  const seconds=raw && /^\d+$/.test(raw)?Number(raw):raw?Math.ceil((Date.parse(raw)-Date.now())/1000):NaN;
+  const retryAfterSeconds=Number.isSafeInteger(seconds) && seconds>0 && seconds<=86400?seconds:null;
+  return reply(429,{error:"wait-and-retry",...(retryAfterSeconds?{retryAfterSeconds}:{})});
+}
 function reply(status, payload, setCookie) {
   const headers = {
     "Cache-Control": "no-store",

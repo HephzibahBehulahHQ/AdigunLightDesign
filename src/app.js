@@ -62,6 +62,7 @@ import {helpGuideMarkup} from "./ui/help-guide.js";
 import {createMoodMusic,musicMoods} from "./audio/mood-music.js";
 import {createFloatingBot} from "./ui/floating-bot.js";
 import {createAccount} from "./cloud/account.js";
+import {createDeviceProjectStore} from "./cloud/device-projects.js";
 import {openAccountDialog} from "./ui/account-dialog.js";
 import {previewUnpatchedFixture,confirmAuthenticatedAction} from "./ai/authenticated-actions.js";
 import { canFullscreen,toggleViewportFullscreen } from "./ui/fullscreen.js";
@@ -72,7 +73,8 @@ import { readPaletteJson } from "./domain/import-palette.js";
 import { editorShortcut, isEditableTarget,toolShortcut,toolKeys } from "./accessibility/shortcuts.js";
 import { commitTransaction, redoTransaction, undoTransaction } from "./domain/history.js";
 
-const savedProjectsKey = "adigunlightdesign/saved-projects-v1";
+const deviceProjects=createDeviceProjectStore();
+let workspaceOwner=null;
 const preferencesKey = "adigunlightdesign/preferences-v1";
 const app = document.querySelector("#app");
 let landingPreview;
@@ -150,7 +152,7 @@ function showGuestAccess() {
   panel.setAttribute("aria-label", t("accountTitle"));
   const message = guestStatus === "checking" ? "guestChecking" : guestStatus === "unavailable" ? "guestUnavailable" : "guestExpired";
   panel.innerHTML = `<div class="panel"><h2 aria-live="polite">${t(message)}</h2><button type="button">${t("accountTitle")}</button></div>`;
-  panel.querySelector("button").onclick = () => openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject});
+  panel.querySelector("button").onclick = () => openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut});
   if (guestStatus === "unavailable") {
     const retry = document.createElement("button");
     retry.type = "button";
@@ -461,8 +463,7 @@ async function importVirtualFixtureRig(file) {
   }
 }
 function readSavedProjects() {
-  const stored=safeParse(readBrowserStorage(savedProjectsKey).value);
-  return Array.isArray(stored.projects) ? stored.projects.filter((item)=>item?.id && validateProject(item.project).valid) : [];
+  return deviceProjects.list(workspaceOwner);
 }
 function makeProjectDialog(title,content,returnToMenu) {
   const opener = document.activeElement;
@@ -519,6 +520,19 @@ function showRoomSceneDialog() {
   dialog.showModal();
   dialog.querySelector("#room-template").focus();
 }
+function prepareAccountSignOut(){
+  if(!projectDirty)return Promise.resolve(true);
+  return new Promise(resolve=>{
+    const owner=workspaceOwner,generation=workspaceGeneration;
+    const dialog=makeProjectDialog(t("unsavedChangesTitle"),'<p>'+esc(t("signOutDraftChoice"))+'</p><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="button" data-device>'+esc(t("saveOnDevice"))+'</button><button type="button" data-download>'+esc(t("downloadFile"))+'</button></div><p role="status" data-save-error></p>');
+    let accepted=false;
+    dialog.addEventListener("close",()=>resolve(accepted),{once:true});
+    dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
+    dialog.querySelector("[data-device]").onclick=()=>{if(owner!==workspaceOwner || generation!==workspaceGeneration){dialog.close();return;}if(!deviceProjects.preserveDraft(owner,project)){dialog.querySelector("[data-save-error]").textContent=t("storageUnavailable");return;}accepted=true;dialog.close();};
+    dialog.querySelector("[data-download]").onclick=()=>{if(owner!==workspaceOwner || generation!==workspaceGeneration){dialog.close();return;}downloadText(projectJson(project),`${safeFileStem(project.name)}.ald.json`,"application/json");accepted=true;dialog.close();};
+    dialog.showModal();
+  });
+}
 function showSaveDialog(onSave) {
   const dialog=makeProjectDialog(t("saveProjectTitle"),'<label class="project-dialog-field">'+esc(t("projectName"))+'<input id="saved-project-name" maxlength="120" required value="'+esc(project.name)+'" /></label><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="submit">'+esc(t("save"))+'</button></div>');
   const form=dialog.querySelector("form"),input=dialog.querySelector("#saved-project-name");
@@ -533,7 +547,7 @@ function persistProject(name) {
   const records=readSavedProjects();
   const id=activeSavedProjectId || (globalThis.crypto?.randomUUID?.() ?? ("saved-"+Date.now()+"-"+Math.random().toString(36).slice(2)));
   const next=[...records.filter((record)=>record.id!==id),{id,name,updatedAt:projectCopy.updatedAt,project:projectCopy}];
-  if(!writeBrowserStorage(savedProjectsKey,JSON.stringify({projects:next})).ok){projectPersisted=false;status=t("storageUnavailable");return false;}
+  if(!deviceProjects.replace(workspaceOwner,next)){projectPersisted=false;status=t("storageUnavailable");return false;}
   project=prepareEditorProject(projectCopy);
   activeSavedProjectId=id;
   projectPersisted=true;
@@ -542,9 +556,11 @@ function persistProject(name) {
   return true;
 }
 function saveProject(onSaved) {
+  const owner=workspaceOwner,generation=workspaceGeneration;
   const announcement=document.querySelector("#project-save-announcement");
   announcement.textContent="";
   const save=(name)=>{
+    if(owner!==workspaceOwner || generation!==workspaceGeneration)return;
     const saved=persistProject(name);
     render();
     const message=status;
@@ -555,12 +571,31 @@ function saveProject(onSaved) {
   showSaveDialog(save);
 }
 function showSavedProjectsDialog() {
+  const generation=workspaceGeneration;
+  const draft=deviceProjects.draft(workspaceOwner);
+  const guestDraft=workspaceOwner?deviceProjects.draft(null):null;
+  const legacy=workspaceOwner===null?deviceProjects.legacy():[];
   const records=readSavedProjects();
   const entries=records.length ? records.map((record)=>'<button type="button" class="saved-project-entry" data-open-saved="'+esc(record.id)+'"><strong>'+esc(record.name)+'</strong><small>'+esc(record.updatedAt ? new Date(record.updatedAt).toLocaleString() : "")+'</small></button>').join("") : '<p class="project-dialog-empty">'+esc(t("savedProjectsEmpty"))+'</p>';
-  const dialog=makeProjectDialog(t("openProject"),'<div class="saved-project-list">'+entries+'</div><div class="project-dialog-actions"><button type="button" data-import>'+esc(t("importProject"))+'</button><button type="button" data-cancel>'+esc(t("cancel"))+'</button></div>');
+  const dialog=makeProjectDialog(t("openProject"),'<div class="saved-project-list">'+entries+'</div>'+(draft?'<button type="button" data-recover-draft>'+esc(t("recoverOwnedDraft"))+'</button>':'')+(guestDraft?'<button type="button" data-import-guest>'+esc(t("importGuestDraft"))+'</button>':'')+(legacy.length?'<button type="button" data-legacy-device>'+esc(t("legacyDeviceProjects"))+'</button>':'')+'<div class="project-dialog-actions"><button type="button" data-import>'+esc(t("importProject"))+'</button><button type="button" data-cancel>'+esc(t("cancel"))+'</button></div>');
   dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
+  const adopt=dialog.querySelector("[data-import-guest]");
+  if(adopt)adopt.onclick=()=>{
+    const confirmation=makeProjectDialog(t("importGuestDraft"),'<p>'+esc(t("guestDraftImportWarning"))+'</p><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="button" data-confirm-import>'+esc(t("importAction"))+'</button></div>');
+    confirmation.querySelector("[data-cancel]").onclick=()=>confirmation.close();
+    confirmation.querySelector("[data-confirm-import]").onclick=()=>{confirmation.close();if(generation!==workspaceGeneration)return;dialog.close();requestWorkspaceReplacement(()=>{project=prepareEditorProject(guestDraft.project);activeSavedProjectId=null;projectPersisted=false;projectDirty=true;undoStack=[];redoStack=[];status=t("guestDraftImported");render();});};confirmation.showModal();
+  };
+  const legacyButton=dialog.querySelector("[data-legacy-device]");
+  if(legacyButton)legacyButton.onclick=()=>{
+    const selection=makeProjectDialog(t("legacyDeviceProjects"),'<p>'+esc(t("legacyDeviceWarning"))+'</p><select data-legacy-choice>'+legacy.map((row,index)=>'<option value="'+index+'">'+esc(row.name ?? row.project.name)+'</option>').join("")+'</select><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="button" data-open-legacy>'+esc(t("importAction"))+'</button></div>');
+    selection.querySelector("[data-cancel]").onclick=()=>selection.close();
+    selection.querySelector("[data-open-legacy]").onclick=()=>{const row=legacy[Number(selection.querySelector("[data-legacy-choice]").value)];selection.close();if(!row || generation!==workspaceGeneration || workspaceOwner!==null)return;dialog.close();requestWorkspaceReplacement(()=>{project=prepareEditorProject(row.project);activeSavedProjectId=null;projectPersisted=false;projectDirty=true;undoStack=[];redoStack=[];render();});};selection.showModal();
+  };
+  const recover=dialog.querySelector("[data-recover-draft]");
+  if(recover)recover.onclick=()=>{if(generation!==workspaceGeneration)return;dialog.close();requestWorkspaceReplacement(()=>{project=prepareEditorProject(draft.project);activeSavedProjectId=null;projectPersisted=false;projectDirty=true;undoStack=[];redoStack=[];status=t("ownedDraftRecovered");render();});};
   dialog.querySelector("[data-import]").onclick=()=>{dialog.close();document.querySelector("#project-file")?.click();};
   dialog.querySelectorAll("[data-open-saved]").forEach((button)=>button.onclick=()=>{
+    if(generation!==workspaceGeneration)return;
     const record=records.find((item)=>item.id===button.dataset.openSaved);
     if(!record)return;
     dialog.close();
@@ -1085,7 +1120,7 @@ function render() {
     composer.classList.add("bot-composer");
     composer.closest(".floating-bot").append(composer);
   }
-  cleanupTopMenu=bindTopMenu({project,t,onAccount:()=>openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject}),onSelect(result){
+  cleanupTopMenu=bindTopMenu({project,t,onAccount:()=>openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut}),onSelect(result){
     stopPlayback();
     if(result.kind==="fixture"){preferences.fixtureId=result.id;preferences.inspectorMode="fixture";preferences.view="light";}
     else if(result.kind==="cue")preferences.cueId=result.id;
@@ -1705,7 +1740,26 @@ function bind() {
 }
 window.addEventListener("keydown", (event) => { if (studioLocked() || isEditableTarget(event.target) || event.defaultPrevented || event.isComposing) return; const tool=toolShortcut(event);if(tool){const button=document.querySelector(`[data-tool="${tool}"]`);if(button && !button.disabled){event.preventDefault();button.click();}return;} const shortcut=editorShortcut(event); if (!shortcut) return; event.preventDefault(); if (shortcut === "save") { saveProject(); } else if (shortcut === "undo") undo(); else redo(); });
 window.addEventListener("beforeunload",(event)=>{if(!projectDirty)return;event.preventDefault();event.returnValue="";});
-account.subscribe(()=>{ render(); if(account.sessionEnded)guestStatus="expired"; showGuestAccess(); });
+account.subscribe(identity=>{
+  const nextOwner=identity?.id ?? null;
+  if(nextOwner!==workspaceOwner){
+    // Preserve the previous canvas under its previous owner before clearing it.
+    // It is recoverable only after explicitly reopening that owner's draft.
+    if(projectDirty)deviceProjects.preserveDraft(workspaceOwner,project);
+    workspaceOwner=nextOwner;
+    workspaceGeneration++;
+    stopPlayback();imageAssets.clear();luxService.clearProject();
+    luxProposal=null;luxConfirmationPending=false;paletteVersionId=null;
+    for(const dialog of document.querySelectorAll("dialog[open]:not([data-account-dialog])"))dialog.close();
+    const locale=preferences.locale,theme=preferences.theme;
+    for(const key of Object.keys(preferences))delete preferences[key];
+    Object.assign(preferences,defaults,{locale,theme,sceneId:"studio-room"});
+    project=createStudioMoodProject();preferences.fixtureId=project.fixtures.at(-1)?.id;
+    undoStack=[];redoStack=[];activeSavedProjectId=null;projectPersisted=false;projectDirty=false;
+    status=t("accountWorkspaceChanged");
+  }
+  render();if(account.sessionEnded)guestStatus="expired";showGuestAccess();
+});
 window.addEventListener("pageshow", refreshGuestAccess);
 window.addEventListener("focus", refreshGuestAccess);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshGuestAccess(); });

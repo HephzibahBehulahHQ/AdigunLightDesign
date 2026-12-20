@@ -253,7 +253,7 @@ async function verifyVirtualPlayback(browser, studioUrl) {
     const originalStorageWriter = await page.evaluateHandle(() => globalThis.Storage.prototype.setItem);
     await page.evaluate(originalWrite => {
       globalThis.Storage.prototype.setItem = function (key, value) {
-        if (key === "adigunlightdesign/saved-projects-v1") {
+        if (key === "adigunlightdesign/device-projects-v2/guest") {
           throw new globalThis.DOMException("Storage is full", "QuotaExceededError");
         }
         return originalWrite.call(this, key, value);
@@ -266,7 +266,7 @@ async function verifyVirtualPlayback(browser, studioUrl) {
       await page.waitForFunction(message =>
         globalThis.document.querySelector("#project-save-announcement")?.textContent === message, messages.en.storageUnavailable);
       assert.equal(await page.locator("#project-name").inputValue(), projectNameBeforeSave, "a failed save preserves the working project name");
-      assert.equal(await page.evaluate(() => globalThis.localStorage.getItem("adigunlightdesign/saved-projects-v1")), null,
+      assert.equal(await page.evaluate(() => globalThis.localStorage.getItem("adigunlightdesign/device-projects-v2/guest")), null,
         "a failed save creates no saved project");
     } finally {
       await page.evaluate(originalWrite => {globalThis.Storage.prototype.setItem = originalWrite;}, originalStorageWriter);
@@ -1410,12 +1410,13 @@ try {
   await page.locator("#saved-project-name").fill("Studio Acceptance");
   await page.locator(".project-dialog button[type=submit]").click();
   assert.equal(await page.locator(".header-save-status").innerText(),"Saved locally","explicit Save marks the named project as saved");
-  const savedRecord=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/saved-projects-v1")).projects[0]);
+  const savedRecord=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v2/guest")).projects[0]);
+  assert.equal(await page.evaluate(()=>localStorage.getItem("adigunlightdesign/saved-projects-v1")),null,"new saves never write the legacy shared project namespace");
   assert.equal(savedRecord.project.palettes[0].harmonyType,"square","the project saves its harmony");
   assert.equal(savedRecord.project.palettes[0].colors.find(color=>color.id===convertedSwatch.id)?.hex,convertedSwatch.hex,"the converted swatch is saved with its identity");
   assert.equal(savedRecord.project.cues.find(cue=>cue.id===firstSceneCueId).sceneId,firstSceneId,"saved cues retain their owning scene id");
   savedRecord.project.scenes.push({...structuredClone(savedRecord.project.scenes[0]),id:"acceptance-secondary-scene",name:"Secondary room",canvasObjects:[]});
-  await page.evaluate((record)=>{const data=JSON.parse(localStorage.getItem("adigunlightdesign/saved-projects-v1"));data.projects[0]=record;localStorage.setItem("adigunlightdesign/saved-projects-v1",JSON.stringify(data));},savedRecord);
+  await page.evaluate((record)=>{const data=JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v2/guest"));data.projects[0]=record;localStorage.setItem("adigunlightdesign/device-projects-v2/guest",JSON.stringify(data));},savedRecord);
   await page.reload();
   assert.equal(await page.locator("#project-name").inputValue(),"Studio Mood","refresh starts a fresh workspace even when a project was explicitly saved");
   assert.equal(await page.locator("#scene-select option").count(),1,"saved projects are not restored automatically after refresh");

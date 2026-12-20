@@ -172,3 +172,13 @@ test("guest cookies retain one immutable four-minute deadline without Supabase",
     clock.mock.restore();
   }
 });
+test("provider retry timing is relayed only when supplied; limiter diagnostics contain no identity",async()=>{
+ const warnings=[];const log=mock.method(console,"warn",value=>warnings.push(value));
+ const upstream=mock.method(globalThis,"fetch",async()=>new Response('{}',{status:429,headers:{'Retry-After':'37'}}));
+ try{
+  const response=await begin("register");assert.equal(response.status,429);
+  assert.deepEqual(await response.json(),{error:"wait-and-retry",retryAfterSeconds:37});
+  assert.deepEqual(warnings,[JSON.stringify({event:"account-rate-limit",reason:"provider-otp"})]);
+  assert.ok(!warnings.join('').includes(email));
+ }finally{upstream.mock.restore();log.mock.restore();}
+});
