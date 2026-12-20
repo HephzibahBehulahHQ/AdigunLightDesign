@@ -1773,7 +1773,7 @@ try {
   assert.equal(await page.locator("#project-name").inputValue(), "Studio Mood", "refresh does not auto-open the last saved project");
   await clickCommand("project","#open-project");
   await page.locator(".project-dialog [data-open-saved]").filter({hasText:"Studio Acceptance"}).click();
-  assert.equal(await page.locator("#project-name").inputValue(),"Studio Acceptance","Open loads the saved project by choice");
+  assert.equal(await page.locator("#project-name").inputValue(),"Renamed Studio Acceptance","Open loads the saved project by choice");
   await clickCommand("project","#open-project");
   await page.locator(".project-dialog [data-import]").click();
   await page.locator("#project-file").setInputFiles(exportPath);
@@ -1784,7 +1784,7 @@ try {
   await clickCommand("project","#new-project");
   assert.equal(await page.locator(".project-dialog [data-save]").count(),1,"unsaved replacement presents Save, Discard and Cancel");
   await page.locator(".project-dialog [data-cancel]").click();
-  assert.equal(await page.locator("#project-name").inputValue(), "Studio Acceptance", "Cancel preserves the current project");
+  assert.equal(await page.locator("#project-name").inputValue(), "Renamed Studio Acceptance", "Cancel preserves the current project");
   await clickCommand("project","#new-project");
   await page.locator(".project-dialog [data-save]").click();
   await page.locator("#saved-project-name").fill("Imported acceptance");

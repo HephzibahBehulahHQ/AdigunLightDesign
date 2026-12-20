@@ -340,6 +340,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "c58e1d829c3fe351fb1904ee72dc217bd496162523246701b25246be68ecbffe",
+  "sha256": "d73107e6149eb837b1ebd5963f12dae2b78ba0af9cac8bea81b022359537f2f2",
   "authorizationEvidence": "Owner renewed merge/deployment direction and root centrally applied profile DDL381e08 and policy followup5c4e42 on2026-12-20 after scoped review. No existing source approval copied; root owns release-window coordination."
 }
