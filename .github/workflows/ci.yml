@@ -33,6 +33,8 @@ jobs:
           ALD_CHROME_PATH= node development/verify-cinematic-film.mjs
       - name: Verify actual account profile component with synthetic transport
         run: npm run verify:account-profile
+      - name: Native same-browser account continuity (synthetic transport)
+        run: npm run verify:account-continuity
       - run: npm run verify:studio
       - name: Upload studio reference screenshots
         if: always()

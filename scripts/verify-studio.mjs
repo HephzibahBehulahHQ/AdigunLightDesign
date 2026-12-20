@@ -253,7 +253,7 @@ async function verifyVirtualPlayback(browser, studioUrl) {
     const originalStorageWriter = await page.evaluateHandle(() => globalThis.Storage.prototype.setItem);
     await page.evaluate(originalWrite => {
       globalThis.Storage.prototype.setItem = function (key, value) {
-        if (key === "adigunlightdesign/device-projects-v2/guest") {
+        if (key.startsWith("adigunlightdesign/device-projects-v3/guest/")) {
           throw new globalThis.DOMException("Storage is full", "QuotaExceededError");
         }
         return originalWrite.call(this, key, value);
@@ -266,7 +266,7 @@ async function verifyVirtualPlayback(browser, studioUrl) {
       await page.waitForFunction(message =>
         globalThis.document.querySelector("#project-save-announcement")?.textContent === message, messages.en.storageUnavailable);
       assert.equal(await page.locator("#project-name").inputValue(), projectNameBeforeSave, "a failed save preserves the working project name");
-      assert.equal(await page.evaluate(() => globalThis.localStorage.getItem("adigunlightdesign/device-projects-v2/guest")), null,
+      assert.equal(await page.evaluate(() => globalThis.localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)), null,
         "a failed save creates no saved project");
     } finally {
       await page.evaluate(originalWrite => {globalThis.Storage.prototype.setItem = originalWrite;}, originalStorageWriter);
@@ -1117,7 +1117,7 @@ try {
     assert.ok((await page.locator(".palette-summary").textContent()).includes(harmonyLabel),"the summary immediately shows the localized harmony");
     await page.keyboard.press("Escape");
     const exportLabels = {
-      '[data-export="project"]': `${labels.project} JSON`,
+      '[data-export="project"]': `${labels.downloadFile} · .ald.json`,
       '[data-export="palette"]': `${labels.commandPalette} JSON`,
       '[data-export="css"]': labels.exportCss,
       "#export-svg": `${labels.commandPalette} SVG`,
@@ -1410,13 +1410,13 @@ try {
   await page.locator("#saved-project-name").fill("Studio Acceptance");
   await page.locator(".project-dialog button[type=submit]").click();
   assert.equal(await page.locator(".header-save-status").innerText(),"Saved locally","explicit Save marks the named project as saved");
-  const savedRecord=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v2/guest")).projects[0]);
+  const savedRecord=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)).projects[0]);
   assert.equal(await page.evaluate(()=>localStorage.getItem("adigunlightdesign/saved-projects-v1")),null,"new saves never write the legacy shared project namespace");
   assert.equal(savedRecord.project.palettes[0].harmonyType,"square","the project saves its harmony");
   assert.equal(savedRecord.project.palettes[0].colors.find(color=>color.id===convertedSwatch.id)?.hex,convertedSwatch.hex,"the converted swatch is saved with its identity");
   assert.equal(savedRecord.project.cues.find(cue=>cue.id===firstSceneCueId).sceneId,firstSceneId,"saved cues retain their owning scene id");
   savedRecord.project.scenes.push({...structuredClone(savedRecord.project.scenes[0]),id:"acceptance-secondary-scene",name:"Secondary room",canvasObjects:[]});
-  await page.evaluate((record)=>{const data=JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v2/guest"));data.projects[0]=record;localStorage.setItem("adigunlightdesign/device-projects-v2/guest",JSON.stringify(data));},savedRecord);
+  await page.evaluate((record)=>{const data=JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id));data.projects[0]=record;localStorage.setItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id,JSON.stringify(data));},savedRecord);
   await page.reload();
   assert.equal(await page.locator("#project-name").inputValue(),"Studio Mood","refresh starts a fresh workspace even when a project was explicitly saved");
   assert.equal(await page.locator("#scene-select option").count(),1,"saved projects are not restored automatically after refresh");
@@ -1749,6 +1749,12 @@ try {
   await page.locator("#project-name").fill("Studio Acceptance");
   await page.locator("#project-name").press("Tab");
   await clickCommand("project","#save");
+  assert.equal(await page.locator("#saved-project-name").inputValue(),"Studio Acceptance","manual resave always exposes the current native name");
+  await page.locator("#saved-project-name").fill("Renamed Studio Acceptance");
+  await page.locator(".project-dialog button[type=submit]").click();
+  assert.equal(await page.locator("#project-name").inputValue(),"Renamed Studio Acceptance","the saved document retains the chosen rename");
+  const renamedRecords=await page.evaluate(()=>JSON.parse(localStorage.getItem("adigunlightdesign/device-projects-v3/guest/"+JSON.parse(sessionStorage.getItem("adigunlightdesign/guest-continuity-v3")).id)).projects);
+  assert.equal(renamedRecords.find(record=>record.id===savedRecord.id)?.name,"Renamed Studio Acceptance","renaming updates the existing device record instead of reverting its old title");
   assert.equal(await page.locator(".header-save-status").innerText(),"Saved locally","the active project is saved before export");
   await openCommandMenu("export");
   const [projectExport]=await Promise.all([
@@ -1758,7 +1764,7 @@ try {
   const exportPath = await projectExport.path();
   assert.ok(exportPath, "Project JSON export produces a file");
   const exportedProject = JSON.parse(await readFile(exportPath, "utf8"));
-  assert.equal(exportedProject.name, "Studio Acceptance", "Project JSON contains the saved project name");
+  assert.equal(exportedProject.name, "Renamed Studio Acceptance", "Project JSON contains the saved project name");
   const editedCue = exportedProject.cues.find(cue => cue.name === "Acceptance fade");
   assert.ok(editedCue, "the edited cue persists in the project export");
   assert.deepEqual([editedCue.trackId, editedCue.startTime, editedCue.duration, editedCue.fade, editedCue.delay, editedCue.fadeOut], ["Acceptance track", 3.5, 8, 1.5, .5, 2]);
@@ -1772,7 +1778,7 @@ try {
   await page.locator(".project-dialog [data-import]").click();
   await page.locator("#project-file").setInputFiles(exportPath);
   await page.waitForFunction(() => globalThis.document.querySelector(".header-save-status")?.textContent.trim() === "Unsaved project");
-  assert.equal(await page.locator("#project-name").inputValue(), "Studio Acceptance", "Import project JSON opens the selected file");
+  assert.equal(await page.locator("#project-name").inputValue(), "Renamed Studio Acceptance", "Import project JSON opens the selected file");
   const roundTrippedProject=JSON.parse(await downloadExportFile(projectExportSelector, ".ald.json"));
   assert.deepEqual(roundTrippedProject,exportedProject,"importing and re-exporting preserves the complete versioned project document");
   await clickCommand("project","#new-project");

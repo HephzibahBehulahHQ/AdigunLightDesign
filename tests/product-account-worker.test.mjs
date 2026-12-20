@@ -182,3 +182,8 @@ test("provider retry timing is relayed only when supplied; limiter diagnostics c
   assert.ok(!warnings.join('').includes(email));
  }finally{upstream.mock.restore();log.mock.restore();}
 });
+
+test("a browser logout deny cookie cannot restore an old durable session or trigger provider calls",async()=>{
+ const mocked=mock.method(globalThis,"fetch",async()=>{throw new Error("must not contact provider");});
+ try{const response=await post({step:"session"},"__Host-adigunlightdesign-local-logout=1; __Host-adigunlightdesign-session=old-opaque-session");assert.equal(response.status,200);assert.deepEqual(await response.json(),{step:"signed-out"});assert.match(response.headers.get("set-cookie"),/__Host-adigunlightdesign-session=;.*Max-Age=0/);assert.equal(mocked.mock.callCount(),0);}finally{mocked.mock.restore();}
+});

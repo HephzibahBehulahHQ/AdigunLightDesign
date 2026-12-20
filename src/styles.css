@@ -1120,3 +1120,6 @@ body:not(.studio-route) .studio-shell { display:none; }
 
 .account-header-avatar { width:24px; height:24px; object-fit:cover; border-radius:50%; }
 .account-product-name { margin:4px 0; color:var(--cyan); font-size:11px; letter-spacing:.06em; }
+
+body.account-owner-check #app { visibility:hidden; pointer-events:none; }
+body.account-owner-check::before { content:attr(data-account-check-message); position:fixed; inset:0; display:grid; place-content:center; background:var(--navy); color:var(--text); z-index:2000; }

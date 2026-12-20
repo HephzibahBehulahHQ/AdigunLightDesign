@@ -1,8 +1,8 @@
 {
   "product": "AdigunLightDesign",
-  "authorization": "owner-bounded-profile-lightdesign-20261220-v2",
-  "scope": "NEW explicit owner instruction to deploy all agents progressively, plus root-reviewed and root-applied product profile DDL and policy clarity. Bounded actual private-profile frontend, account-scoped avatar/header and revision-checked cloud deletion. Actual PostgreSQL policy and synthetic UI/model evidence do not certify two real HTTP-account/mail acceptance; all canonical pending evidence remains pending.",
-  "reviewedPackage": "e0eac67566a4b5badd0feaa70f495a0c6b996e6a",
+  "authorization": "owner-bounded-saving-isolation-lightdesign-20261220-v3",
+  "scope": "NEW explicit owner requirement for named manual saves and same-computer account isolation; bounded native title persistence, distinct actual download/device labels, first-owner guest continuity, fail-closed logout and owner revalidation. Full hosted two-account privacy and all canonical pending evidence remain pending.",
+  "reviewedPackage": "595d76930ff473f5fbd9b572f32155149c3eeac9",
   "allowedPending": [
     "cinematic-clean",
     "educational-product-truth",
@@ -111,6 +111,7 @@
     "scripts/lightdesign-reviewed-release.mjs",
     "scripts/product-release-gate.mjs",
     "scripts/test-private-account-sql.py",
+    "scripts/verify-account-continuity.mjs",
     "scripts/verify-account-profile.mjs",
     "scripts/verify-studio.mjs",
     "server/http-host.js",
@@ -339,6 +340,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "7eeaf75aac334c8f4d3f9a494a60f052fe81c32b6554f1abc57780e71bed7f93",
+  "sha256": "c58e1d829c3fe351fb1904ee72dc217bd496162523246701b25246be68ecbffe",
   "authorizationEvidence": "Owner renewed merge/deployment direction and root centrally applied profile DDL381e08 and policy followup5c4e42 on2026-12-20 after scoped review. No existing source approval copied; root owns release-window coordination."
 }

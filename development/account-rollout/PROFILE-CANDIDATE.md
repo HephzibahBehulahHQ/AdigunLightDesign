@@ -20,3 +20,30 @@ This branch is separate from the bounded account/device release in PR320. It add
 Pending: real two-account backend/mail journeys, production avatar/profile and project round trips, complete native workspace account-switch acceptance and final source-approved release gates. Current verified main is integrated. Do not reuse the previous source fingerprint or represent this branch as production complete.
 
 Reproduce the actual component/CSS fixture checks with `npm run verify:account-profile` after installing the configured Playwright browser. This runs in normal CI alongside the existing native Studio/cinematic checks; it never sends real email. Identity-epoch and failed-read regression tests additionally prevent stale A→B→A responses and blank overwrites after service failure.
+
+## 20 December follow-up: named saves and browser continuity
+
+Adopts the 20 December v1 account-and-saving standard from Brand Rules main
+`41f8dcc` as a development requirement, with no runtime dependency. Explicit
+owner direction requests named saves, distinct device/cloud/download destinations,
+and isolation when accounts share a computer. The third bounded source authority
+covers these corrections only; it is not acceptance of all canonical gates.
+
+Manual device Save always asks for the current native title, including renaming
+an existing record. The dialog identifies browser-profile storage; native
+`.ald.json` download remains a separate actual file operation. Cloud still uses
+the editable native document title; no conflicting second title editor is added.
+
+Guest drafts now require tab continuity. A pre-sign-in draft is explicitly
+importable only by the first verified account in that continuity. Later accounts
+cannot use a generic guest import to access it. Unknown old shared storage is
+quarantined without deleting bytes. Intentional guest reload preserves continuity;
+interrupted/unknown tab sessions get a fresh scope.
+
+Logout invalidates identity and pending callbacks before fallible network cleanup.
+A deny-only Secure cookie blocks durable-session restoration after failed logout;
+it grants no access and only fresh verified sign-in removes it. Cross-tab events,
+focus and BFCache restoration trigger verified owner revalidation while concealing
+private canvas/dialogs; pagehide clears in-memory registered working state after
+preserving its owner-scoped draft. These are bounded fixes, not a claim that the
+pending two-real-account HTTP/email and owner acceptance gates have passed.

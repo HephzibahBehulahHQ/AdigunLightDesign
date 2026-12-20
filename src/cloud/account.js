@@ -2,9 +2,13 @@ import {createProfileStore} from "./profile.js";
 import {createCloudProjectStore} from "./projects.js";
 export const sharedSupabaseUrl="https://fqcbfnktdvqojyezxeis.supabase.co";
 
-export function createAccount({publishableKey="",clientFactory,fetchImpl=globalThis.fetch}={}){
+export function createAccount({publishableKey="",clientFactory,fetchImpl=globalThis.fetch,documentImpl=globalThis.document}={}){
   if(publishableKey && !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey))throw new Error("A frontend publishable key is required.");
   if(publishableKey && typeof clientFactory!=="function")throw new Error("An Auth client factory is required.");
+  const logoutCookie="__Host-adigunlightdesign-local-logout";
+  let locallySignedOut=false;
+  const logoutBlocked=()=>{if(locallySignedOut)return true;try{return documentImpl?.cookie?.split(";").some(value=>value.trim()===logoutCookie+"=1") ?? false;}catch{return true;}};
+  function markLogout(blocked){locallySignedOut=blocked;try{if(documentImpl)documentImpl.cookie=logoutCookie+"="+(blocked?"1":"")+"; Path=/; Secure; SameSite=Strict; Max-Age="+(blocked?31536000:0);}catch{/* Browser denial cannot prevent immediate in-memory revocation. */}}
   const listeners=new Set();let user=null,generation=0,disposed=false,pending=null,authRevision=0,restoring=null,restoreController=null,activeToken="",registeredTimer=null,registeredDeadline=0,sessionEnded=false;
   const client=publishableKey ? clientFactory(sharedSupabaseUrl,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}) : null;
   async function request(payload,signal){
@@ -27,7 +31,7 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
   }
   const emit=()=>{for(const listener of listeners)listener(user ? {...user} : null);};
   function verify(){
-    if(!client || disposed)return Promise.resolve(null);
+    if(!client || disposed || logoutBlocked())return Promise.resolve(null);
     if(pending)return pending;
     const version=generation;
     const operation=(async()=>{
@@ -61,7 +65,7 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     registeredTimer?.unref?.();
   }
   function restoreSession(){
-    if(!client||disposed)return Promise.resolve(null);
+    if(!client||disposed||logoutBlocked())return Promise.resolve(null);
     if(restoring)return restoring;
     const revision=authRevision,requestedAt=Date.now(),controller=new AbortController();restoreController=controller;
     const timer=setTimeout(()=>controller.abort(),15000);timer?.unref?.();
@@ -124,14 +128,17 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     },
     async verifyCode(code){
       if(!client || disposed)throw new Error("authUnavailable");
-      cancelRestoration();const requestedAt=Date.now();
+      cancelRestoration();const revision=authRevision,requestedAt=Date.now();
       const result=await request({step:"verify",code:code.trim()});
+      if(disposed||revision!==authRevision)throw new Error("authSignInFailed");
       if(result.step==="signed-in"){
         if(typeof result.session?.access_token!=="string" || typeof result.session?.refresh_token!=="string")throw new Error("authUnavailable");
         if(!Number.isInteger(result.remainingMs)||result.remainingMs<=0||result.remainingMs>43200000)throw new Error("authUnavailable");
         const session=await client.auth.setSession(result.session);
+        if(disposed||revision!==authRevision)throw new Error("authSignInFailed");
         activeToken=result.session.access_token;
         if(session.error)throw new Error("authSignInFailed");
+        markLogout(false);
         armSession(result.remainingMs,requestedAt,true);
         if(!await verify())throw new Error("authSignInFailed");
       }else if(result.step==="password-reset" && user){
@@ -147,10 +154,11 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     async signOut(){
       if(!client || disposed)return;
       cancelRestoration();
-      let result;try{result=await client.auth.signOut({scope:"local"});}catch{throw new Error("authSignOutFailed");}
-      if(result.error)throw new Error("authSignOutFailed");
-      const cleared=await request({step:"sign-out"});if(cleared.step!=="signed-out")throw new Error("authSignOutFailed");
-      clearIdentity(true);
+      markLogout(true);clearIdentity(true);
+      let failed=false;
+      try{const result=await client.auth.signOut({scope:"local"});if(result.error)failed=true;}catch{failed=true;}
+      try{const cleared=await request({step:"sign-out"});if(cleared.step!=="signed-out")failed=true;}catch{failed=true;}
+      if(failed)throw new Error("authSignOutFailed");
     },
     requireUser:requireIdentity,
     dispose(){disposed=true;cancelRestoration();clearTimeout(registeredTimer);generation++;subscription?.unsubscribe();client?.auth.stopAutoRefresh();listeners.clear();user=null;}
