@@ -1,8 +1,8 @@
 {
   "product": "AdigunLightDesign",
-  "authorization": "owner-bounded-native-destination-lightdesign-20261220-v5",
-  "scope": "NEW explicit owner requirement: Save on this device invokes the real native file picker; browser storage is labelled Save in this browser. Bounded unified named destination chooser, genuine existing cloud revision operations and native .ald.json picker/download, independent copy identity, cancellation/no hidden writes, verified-owner prewrite and private dialog concealment. Real hosted two-account and owner OS picker acceptance remain pending; all canonical pending evidence remains pending.",
-  "reviewedPackage": "7c6c07756948a632a47027363651e5b25ed4f256",
+  "authorization": "owner-bounded-cross-tab-logout-lightdesign-20261220-v6",
+  "scope": "NEW urgent confirmed cross-tab logout correction: shared deny markers cancel restoration and revoke already-verified in-memory identity before returning. Actual two-page same-browser synthetic recovery/Back tests and source regression; separate ROOT-applied projects grant restoration source/receipt and isolated PostgreSQL proof. No provider replay, no hosted two-real-account privacy certification; all canonical pending evidence remains pending.",
+  "reviewedPackage": "7821fb9e271a11478cc4550f318898b2ede79625",
   "allowedPending": [
     "cinematic-clean",
     "educational-product-truth",
@@ -76,6 +76,7 @@
     "docs/VISUAL_ALIGNMENT.md",
     "docs/WORKER_IDENTITY_REVIEW.md",
     "docs/sql/20261220-profile-policy-advisor.sql",
+    "docs/sql/20261220-project-anon-grants.sql",
     "docs/sql/DRAFT-account-profiles.sql",
     "docs/sql/cloud-project-storage.sql",
     "docs/sql/product-accounts.sql",
@@ -342,6 +343,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "5ae5aa009d71eef93b65dd71bc0d70fadbfe336f3168b3727c7537fd9d081955",
+  "sha256": "bdfcf9266ddbe4cc0bf1daed36cdf8dce6c9359e7f7c091de753e286ac229b8e",
   "authorizationEvidence": "Owner renewed merge/deployment direction and root centrally applied profile DDL381e08 and policy followup5c4e42 on2026-12-20 after scoped review. No existing source approval copied; root owns release-window coordination."
 }

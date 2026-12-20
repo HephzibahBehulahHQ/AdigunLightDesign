@@ -56,3 +56,20 @@ set role anon;
 do $$ begin begin perform 1 from adigunlightdesign.projects;raise exception 'unauthenticated role read accepted';exception when insufficient_privilege then null;end;end $$;
 reset role;
 select 'PASS: actual PostgreSQL owner isolation, profile policies, anonymous/unverified denial and revision constraints' as result;
+
+-- Simulate the separately observed hosted ACL drift, then apply only the proposed correction.
+grant all on table adigunlightdesign.projects to public, anon;
+create temporary table policies_before as select policyname,permissive,roles,cmd,qual,with_check from pg_policies where schemaname='adigunlightdesign' and tablename='projects';
+do $$ begin assert has_table_privilege('anon','adigunlightdesign.projects','SELECT'),'fixture must reproduce anon SELECT grant';end $$;
+\i /work/docs/sql/20261220-project-anon-grants.sql
+do $$ declare privilege text; begin
+ foreach privilege in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+  assert not has_table_privilege('anon','adigunlightdesign.projects',privilege),'anon still has '||privilege;
+ end loop;
+ foreach privilege in array array['SELECT','INSERT','UPDATE','DELETE'] loop
+  assert has_table_privilege('authenticated','adigunlightdesign.projects',privilege),'authenticated lost '||privilege;
+ end loop;
+ assert (select relrowsecurity from pg_class where oid='adigunlightdesign.projects'::regclass),'RLS changed';
+ assert not exists((select * from policies_before except select policyname,permissive,roles,cmd,qual,with_check from pg_policies where schemaname='adigunlightdesign' and tablename='projects') union all (select policyname,permissive,roles,cmd,qual,with_check from pg_policies where schemaname='adigunlightdesign' and tablename='projects' except select * from policies_before)),'policies changed';
+end $$;
+select 'PASS: anon/Public project grants removed; authenticated CRUD and exact RLS policies unchanged' as result;

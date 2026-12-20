@@ -115,3 +115,29 @@ synchronous invocation, cancel/error/owner-change handling and truthful fallback
 they are not evidence of an actual operating-system file picker acceptance.
 Native UI fixture transport remains labelled synthetic. Real two-account HTTP/mail
 privacy and owner-operated OS file-picker acceptance remain centrally pending.
+
+## Urgent cross-tab deny correction and separate grant receipt (v6)
+
+A confirmed client defect preceded the picker work: observing another tab's shared
+logout-deny cookie returned null from restoration while leaving the already
+verified in-memory user intact. The four-line corrective guard now cancels pending
+restoration and emits a cleared identity before returning, both for restoration
+and verification. Native state is consequently cleared under its previous owner
+before the checking mask is removed. Prior single-instance denial tests did not
+cover an already-verified peer instance.
+
+The actual two-page same-browser synthetic-transport harness now checks peer
+logout clears active A, B sees no A Recent/recovery/import, A alone can recover its
+own unsaved draft, and a real navigation Back after peer logout cannot reopen A's
+private view or expose recovery to B. Eighteen UI checks pass. These are not hosted
+two-real-account/mail acceptance; that gate remains centrally pending.
+
+Separately, ROOT applied exact SQL SHA256
+`0a8e1819854989c1b7fb1626f41bdf9ea48ae1e6a147ea5cfcb8a1a273d4ea82`
+as migration `20261220104325 adigunlightdesign_restore_authenticated_project_grants`.
+The included source restores the already committed table ACL intent only: REVOKE
+ALL on adigunlightdesign.projects from public and anon. **Already applied; do not
+replay as a new provider change.** Hosted metadata after application shows no anon
+grants, unchanged authenticated CRUD, RLS on and six unchanged policies. The local
+isolated PostgreSQL fixture reproduces the drift, revokes it and proves those
+invariants. No hosted row data was tested by this agent.
