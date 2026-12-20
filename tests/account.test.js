@@ -26,9 +26,9 @@ test("a sign-out event invalidates an outstanding verification result",async()=>
   const pending=account.requireUser();await new Promise(resolve=>setImmediate(resolve));callback("SIGNED_OUT",null);finish({data:{user:{id:"stale",is_anonymous:false}},error:null});await assert.rejects(pending,/authRequired/);assert.equal(account.user,null);account.dispose();
 });
 
-test("failed sign-out does not claim the verified account has signed out",async()=>{
+test("failed network cleanup invalidates local identity immediately and blocks automatic restoration",async()=>{
   const f=fixture({signOutError:new Error("provider details")});await f.account.verifyCode("12345678");
-  await assert.rejects(f.account.signOut(),/authSignOutFailed/);assert.equal(f.account.user.id,"registered-test-user");f.account.dispose();
+  await assert.rejects(f.account.signOut(),/authSignOutFailed/);assert.equal(f.account.user,null);assert.equal(await f.account.restoreSession(),null);await assert.rejects(f.account.requireUser(),/authRequired/);f.account.dispose();
 });
 
 test("a shared identity without a LightDesign session cannot access product data",async()=>{
@@ -37,4 +37,15 @@ test("a shared identity without a LightDesign session cannot access product data
   await assert.rejects(f.account.requireUser(),/authRequired/);
   assert.equal(f.account.user,null);
   f.account.dispose();
+});
+
+test("durable browser logout marker denies automatic restoration after constructing a new account",async()=>{
+ let calls=0;const documentImpl={cookie:"__Host-adigunlightdesign-local-logout=1"};
+ const account=createAccount({publishableKey:key,documentImpl,fetchImpl:async()=>{calls++;throw Error("must remain local denied");},clientFactory:()=>({auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),stopAutoRefresh(){}}})});
+ assert.equal(await account.restoreSession(),null);await assert.rejects(account.requireUser(),/authRequired/);assert.equal(calls,0);account.dispose();
+});
+test("logout invalidates a delayed OTP response before it can reinstall an old identity",async()=>{
+ let resolveCode;
+ const account=createAccount({publishableKey:key,fetchImpl:async(_url,{body})=>JSON.parse(body).step==="verify"?new Promise(resolve=>{resolveCode=resolve;}):Response.json({step:"signed-out"}),clientFactory:()=>({auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null}),setSession:async()=>{throw Error("stale session installed");},stopAutoRefresh(){}}})});
+ const verifying=account.verifyCode("12345678");await account.signOut();resolveCode(Response.json({step:"signed-in",remainingMs:43200000,session:{access_token:"stale",refresh_token:"stale"}}));await assert.rejects(verifying,/authSignInFailed/);assert.equal(account.user,null);account.dispose();
 });

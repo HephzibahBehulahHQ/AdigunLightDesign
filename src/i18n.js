@@ -483,3 +483,17 @@ Object.assign(messages.en,{profileRetry:"Reload my profile"});
 Object.assign(messages.de,{profileRetry:"Mein Profil neu laden"});
 Object.assign(messages.yo,{profileRetry:"Tún profaili mi gbé wọlé"});
 Object.assign(messages.pcm,{profileRetry:"Load my profile again"});
+
+Object.assign(messages.en,{saveProjectTitle:"Save on this device",browserDeviceSaveHint:"Choose a name. This saves in this browser profile, not a file on your computer. Use Download a file for a portable .ald.json file; cloud saving is separate."});
+Object.assign(messages.de,{saveProjectTitle:"Auf diesem Gerät speichern",browserDeviceSaveHint:"Wählen Sie einen Namen. Dies speichert im Browserprofil, nicht als Datei auf Ihrem Computer. Nutzen Sie Datei herunterladen für eine portable .ald.json-Datei; Cloudspeichern ist getrennt."});
+Object.assign(messages.yo,{saveProjectTitle:"Fi pamọ́ sí ẹ̀rọ yìí",browserDeviceSaveHint:"Yan orúkọ kan. A ó fi pamọ́ sínú profaili aṣàwákiri yìí, kì í ṣe fáìlì lórí kọ̀ǹpútà rẹ. Lo Gba fáìlì sílẹ̀ fún .ald.json; ìpamọ́ awọsánmà yàtọ̀."});
+Object.assign(messages.pcm,{saveProjectTitle:"Save on this device",browserDeviceSaveHint:"Choose name. This one save inside this browser profile, no be file for your computer. Use Download a file for portable .ald.json; cloud save dey separate."});
+
+Object.assign(messages.en,{importGuestDraft:"Import my pre-sign-in draft",guestDraftImportWarning:"Copy your continuity-bound pre-sign-in draft into your current canvas? Only the first verified account in that continuity can access it. Other accounts and unknown legacy drafts are excluded; cloud saving is separate."});
+Object.assign(messages.de,{importGuestDraft:"Meinen Entwurf vor der Anmeldung importieren",guestDraftImportWarning:"Ihren an diese Kontinuität gebundenen Entwurf in die aktuelle Arbeitsfläche kopieren? Nur das erste bestätigte Konto dieser Sitzung kann darauf zugreifen. Andere Konten und unbekannte Altentwürfe sind ausgeschlossen; Cloudspeichern ist getrennt."});
+Object.assign(messages.yo,{importGuestDraft:"Gbe àkọsílẹ̀ mi ṣáájú ìwọlé wọlé",guestDraftImportWarning:"Ṣé kí a da àkọsílẹ̀ tirẹ̀ ṣáájú ìwọlé sí agbègbè iṣẹ́? Àkọọ́lẹ̀ àkọ́kọ́ tí a mú dájú nínú ìtẹ̀síwájú náà nìkan lè rí i. A kò fi àkọọ́lẹ̀ mìíràn tàbí àkọsílẹ̀ àtijọ́ tí kò ní olówó dájú hàn; ìpamọ́ awọsánmà yàtọ̀."});
+Object.assign(messages.pcm,{importGuestDraft:"Import my draft from before sign-in",guestDraftImportWarning:"Copy your own continuity-bound draft into current canvas? Only the first verified account for that continuity fit access am. Other accounts and unknown old drafts no dey included; cloud save dey separate."});
+Object.assign(messages.en,{authSignOutFailed:"Local account access has been closed. Server sign-out cleanup failed; reconnect and sign in with a fresh email code."});
+Object.assign(messages.de,{authSignOutFailed:"Der lokale Kontozugriff wurde geschlossen. Die serverseitige Abmeldung ist fehlgeschlagen; verbinden Sie sich erneut und melden Sie sich mit einem neuen E-Mail-Code an."});
+Object.assign(messages.yo,{authSignOutFailed:"A ti pa ìwọlé àkọọ́lẹ̀ lórí ẹ̀rọ yìí. Ìparí ìjáde lórí ẹ̀rọ iṣẹ́ kùnà; tún so mọ́ nẹ́tíwọ́ọ̀kì kí o sì wọlé pẹ̀lú kóòdù imeeli tuntun."});
+Object.assign(messages.pcm,{authSignOutFailed:"Local account access don close. Server sign-out cleanup fail; reconnect and sign in with fresh email code."});

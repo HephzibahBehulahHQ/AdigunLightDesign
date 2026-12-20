@@ -75,6 +75,7 @@ import { commitTransaction, redoTransaction, undoTransaction } from "./domain/hi
 
 const deviceProjects=createDeviceProjectStore();
 let workspaceOwner=null;
+let ownerCheckQueued=false;
 let profilePresentation=null;
 const preferencesKey = "adigunlightdesign/preferences-v1";
 const app = document.querySelector("#app");
@@ -172,6 +173,7 @@ function refreshGuestAccess() {
     guestStatus = "checking";
     showGuestAccess();
   }
+  if(workspaceOwner!==null){document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();}
   const requestedAt = Date.now();
   guestCheck = account.restoreSession().then(identity => identity ? null : account.guestTrial(true)).then(remaining => {
     if (remaining === null) return;
@@ -185,6 +187,8 @@ function refreshGuestAccess() {
     guestStatus = "unavailable";
   }).finally(() => {
     guestCheck = null;
+    if(ownerCheckQueued){ownerCheckQueued=false;requestOwnerRevalidation();return;}
+    document.body.classList.remove("account-owner-check");
     showGuestAccess();
   });
 }
@@ -543,7 +547,7 @@ function prepareAccountSignOut(){
   });
 }
 function showSaveDialog(onSave) {
-  const dialog=makeProjectDialog(t("saveProjectTitle"),'<label class="project-dialog-field">'+esc(t("projectName"))+'<input id="saved-project-name" maxlength="120" required value="'+esc(project.name)+'" /></label><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="submit">'+esc(t("save"))+'</button></div>');
+  const dialog=makeProjectDialog(t("saveProjectTitle"),'<p class="project-dialog-message">'+esc(t("browserDeviceSaveHint"))+'</p><label class="project-dialog-field">'+esc(t("projectName"))+'<input id="saved-project-name" maxlength="120" required value="'+esc(project.name)+'" /></label><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="submit">'+esc(t("save"))+'</button></div>');
   const form=dialog.querySelector("form"),input=dialog.querySelector("#saved-project-name");
   dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
   form.onsubmit=(event)=>{event.preventDefault();const name=input.value.trim();if(!name){input.focus();return;}dialog.close();onSave(name);};
@@ -576,29 +580,21 @@ function saveProject(onSaved) {
     requestAnimationFrame(()=>{announcement.textContent=message;});
     if(saved)onSaved?.();
   };
-  if(activeSavedProjectId){const current=readSavedProjects().find((record)=>record.id===activeSavedProjectId);if(current){save(current.name);return;}}
   showSaveDialog(save);
 }
 function showSavedProjectsDialog() {
   const generation=workspaceGeneration;
   const draft=deviceProjects.draft(workspaceOwner);
-  const guestDraft=workspaceOwner?deviceProjects.draft(null):null;
-  const legacy=workspaceOwner===null?deviceProjects.legacy():[];
+  const guestDraft=workspaceOwner?deviceProjects.pendingGuestDraft(workspaceOwner):null;
   const records=readSavedProjects();
   const entries=records.length ? records.map((record)=>'<button type="button" class="saved-project-entry" data-open-saved="'+esc(record.id)+'"><strong>'+esc(record.name)+'</strong><small>'+esc(record.updatedAt ? new Date(record.updatedAt).toLocaleString() : "")+'</small></button>').join("") : '<p class="project-dialog-empty">'+esc(t("savedProjectsEmpty"))+'</p>';
-  const dialog=makeProjectDialog(t("openProject"),'<div class="saved-project-list">'+entries+'</div>'+(draft?'<button type="button" data-recover-draft>'+esc(t("recoverOwnedDraft"))+'</button>':'')+(guestDraft?'<button type="button" data-import-guest>'+esc(t("importGuestDraft"))+'</button>':'')+(legacy.length?'<button type="button" data-legacy-device>'+esc(t("legacyDeviceProjects"))+'</button>':'')+'<div class="project-dialog-actions"><button type="button" data-import>'+esc(t("importProject"))+'</button><button type="button" data-cancel>'+esc(t("cancel"))+'</button></div>');
+  const dialog=makeProjectDialog(t("openProject"),'<div class="saved-project-list">'+entries+'</div>'+(draft?'<button type="button" data-recover-draft>'+esc(t("recoverOwnedDraft"))+'</button>':'')+(guestDraft?'<button type="button" data-import-guest>'+esc(t("importGuestDraft"))+'</button>':'')+'<div class="project-dialog-actions"><button type="button" data-import>'+esc(t("importProject"))+'</button><button type="button" data-cancel>'+esc(t("cancel"))+'</button></div>');
   dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
   const adopt=dialog.querySelector("[data-import-guest]");
   if(adopt)adopt.onclick=()=>{
     const confirmation=makeProjectDialog(t("importGuestDraft"),'<p>'+esc(t("guestDraftImportWarning"))+'</p><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="button" data-confirm-import>'+esc(t("importAction"))+'</button></div>');
     confirmation.querySelector("[data-cancel]").onclick=()=>confirmation.close();
     confirmation.querySelector("[data-confirm-import]").onclick=()=>{confirmation.close();if(generation!==workspaceGeneration)return;dialog.close();requestWorkspaceReplacement(()=>{project=prepareEditorProject(guestDraft.project);activeSavedProjectId=null;projectPersisted=false;projectDirty=true;undoStack=[];redoStack=[];status=t("guestDraftImported");render();});};confirmation.showModal();
-  };
-  const legacyButton=dialog.querySelector("[data-legacy-device]");
-  if(legacyButton)legacyButton.onclick=()=>{
-    const selection=makeProjectDialog(t("legacyDeviceProjects"),'<p>'+esc(t("legacyDeviceWarning"))+'</p><select data-legacy-choice>'+legacy.map((row,index)=>'<option value="'+index+'">'+esc(row.name ?? row.project.name)+'</option>').join("")+'</select><div class="project-dialog-actions"><button type="button" data-cancel>'+esc(t("cancel"))+'</button><button type="button" data-open-legacy>'+esc(t("importAction"))+'</button></div>');
-    selection.querySelector("[data-cancel]").onclick=()=>selection.close();
-    selection.querySelector("[data-open-legacy]").onclick=()=>{const row=legacy[Number(selection.querySelector("[data-legacy-choice]").value)];selection.close();if(!row || generation!==workspaceGeneration || workspaceOwner!==null)return;dialog.close();requestWorkspaceReplacement(()=>{project=prepareEditorProject(row.project);activeSavedProjectId=null;projectPersisted=false;projectDirty=true;undoStack=[];redoStack=[];render();});};selection.showModal();
   };
   const recover=dialog.querySelector("[data-recover-draft]");
   if(recover)recover.onclick=()=>{if(generation!==workspaceGeneration)return;dialog.close();requestWorkspaceReplacement(()=>{project=prepareEditorProject(draft.project);activeSavedProjectId=null;projectPersisted=false;projectDirty=true;undoStack=[];redoStack=[];status=t("ownedDraftRecovered");render();});};
@@ -812,7 +808,7 @@ function render() {
     room:`<fieldset class="scene-menu-fields" data-menu-keep-open><legend>${t("roomDimensions")}</legend><p class="room-type-label">${t("roomType")}: ${esc(roomName)}</p>${["width","height","depth"].map((key)=>`<label>${t(key)} (m)<input id="room-${key}" type="number" required min="2" max="${key==="height" ? 20 : 50}" step="any" value="${room[key]}"></label>`).join("")}<label class="scene-menu-colour">${t("ambientFill")}<input id="room-ambience-color" type="color" value="${ambience.color}"></label><label class="scene-menu-range">${t("ambientLevel")} · ${Math.round(ambience.intensity*100)}%<input id="room-ambience-level" type="range" min="0" max="100" step="1" value="${Math.round(ambience.intensity*100)}"></label></fieldset><button type="button" id="apply-room">${t("applyRoomDimensions")}</button>`,
     palette:`<button type="button" data-menu-keep-open id="open-versions" aria-expanded="false">${t("versions")}</button><button type="button" data-menu-keep-open id="open-compare" aria-expanded="false">${t("compare")}</button><button type="button" id="import-palette">${t("importPaletteJson")}</button>`,
     fixtures:`<button type="button" id="add-fixture">＋ ${t("addWash")}</button><button type="button" id="apply-fixture-colour">${t("applySwatchToFixtures")}</button><button type="button" id="export-fixture-rig" ${activeFixtures.length ? "" : "disabled"}>${t("commandExport")} · ${t("commandFixtures")} JSON</button><button type="button" id="import-fixture-rig">${t("importAction")} · ${t("commandFixtures")} JSON</button>`,
-    export:`<button data-export="project">${t("project")} JSON</button>
+    export:`<button data-export="project">${t("downloadFile")} · .ald.json</button>
       <button data-export="palette">${t("commandPalette")} JSON</button>
       <button data-export="css">${t("exportCss")}</button>
       <button id="export-svg">${t("commandPalette")} SVG</button>
@@ -1749,13 +1745,17 @@ function bind() {
 }
 window.addEventListener("keydown", (event) => { if (studioLocked() || isEditableTarget(event.target) || event.defaultPrevented || event.isComposing) return; const tool=toolShortcut(event);if(tool){const button=document.querySelector(`[data-tool="${tool}"]`);if(button && !button.disabled){event.preventDefault();button.click();}return;} const shortcut=editorShortcut(event); if (!shortcut) return; event.preventDefault(); if (shortcut === "save") { saveProject(); } else if (shortcut === "undo") undo(); else redo(); });
 window.addEventListener("beforeunload",(event)=>{if(!projectDirty)return;event.preventDefault();event.returnValue="";});
+const identityChannel=typeof BroadcastChannel==="function"?new BroadcastChannel("adigunlightdesign/identity-v1"):null;
 account.subscribe(identity=>{
   const nextOwner=identity?.id ?? null;
   if(nextOwner!==workspaceOwner){
     // Preserve the previous canvas under its previous owner before clearing it.
     // It is recoverable only after explicitly reopening that owner's draft.
+    if(workspaceOwner===null && nextOwner && (projectDirty || activeSavedProjectId))deviceProjects.bindGuestDraft(nextOwner,project);
     if(projectDirty)deviceProjects.preserveDraft(workspaceOwner,project);
+    deviceProjects.rotateGuest();
     workspaceOwner=nextOwner;profilePresentation=null;
+    identityChannel?.postMessage({type:"identity-changed"});
     if(nextOwner && account.profile)void account.profile.read().then(value=>acceptProfilePresentation(value,nextOwner)).catch(()=>{});
     workspaceGeneration++;
     stopPlayback();imageAssets.clear();luxService.clearProject();
@@ -1771,8 +1771,25 @@ account.subscribe(identity=>{
   render();if(account.sessionEnded)guestStatus="expired";showGuestAccess();
 });
 window.addEventListener("pageshow", refreshGuestAccess);
-window.addEventListener("focus", refreshGuestAccess);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshGuestAccess(); });
+function requestOwnerRevalidation(){
+  if(!account.configured){document.body.classList.remove("account-owner-check");return;}
+  if(workspaceOwner!==null){document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();}
+  if(guestCheck){ownerCheckQueued=true;return;}
+  if(location.hash==="#AdigunStudio"){refreshGuestAccess();return;}
+  guestCheck=account.restoreSession().catch(()=>{guestDeadline=0;guestStatus="unavailable";}).finally(()=>{guestCheck=null;if(ownerCheckQueued){ownerCheckQueued=false;requestOwnerRevalidation();return;}document.body.classList.remove("account-owner-check");});
+}
+identityChannel?.addEventListener("message",event=>{if(event.data?.type==="identity-changed")requestOwnerRevalidation();});
+window.addEventListener("pagehide",()=>{
+  if(workspaceOwner===null){deviceProjects.allowGuestReload();return;}
+  if(projectDirty)deviceProjects.preserveDraft(workspaceOwner,project);
+  document.body.classList.add("account-owner-check");document.body.dataset.accountCheckMessage=t("guestChecking");
+  for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
+  workspaceGeneration++;stopPlayback();imageAssets.clear();luxService.clearProject();profilePresentation=null;luxProposal=null;luxConfirmationPending=false;paletteVersionId=null;
+  project=createStudioMoodProject();activeSavedProjectId=null;projectPersisted=false;projectDirty=false;undoStack=[];redoStack=[];render();
+});
+window.addEventListener("pageshow",event=>{if(event.persisted){document.body.classList.add("account-owner-check");requestOwnerRevalidation();}});
+window.addEventListener("focus", requestOwnerRevalidation);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) requestOwnerRevalidation(); });
 render();
 refreshGuestAccess();
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

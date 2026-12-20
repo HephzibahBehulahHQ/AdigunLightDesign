@@ -1,4 +1,5 @@
 const cookieName = "__Host-adigunlightdesign-account";
+const logoutCookieName = "__Host-adigunlightdesign-local-logout";
 const sessionCookieName = "__Host-adigunlightdesign-session";
 const sessionDuration = 12 * 60 * 60_000;
 const guestCookieName = "__Host-adigunlightdesign-trial";
@@ -39,7 +40,10 @@ async function handleRequest(request, env, origin) {
     if (!(await env.ACCOUNT_LIMITER.limit({ key: bucket + ip })).success)
       return limited("application-ip");
     if (body?.step === "sign-out") return reply(200, { step: "signed-out" }, cookie("", 0, sessionCookieName));
-    if (body?.step === "session") return await restoreSession(request, env) ?? reply(200, { step: "signed-out" });
+    if (body?.step === "session") {
+      if(readCookie(request,logoutCookieName)==="1")return reply(200,{step:"signed-out"},cookie("",0,sessionCookieName));
+      return await restoreSession(request, env) ?? reply(200, { step: "signed-out" });
+    }
     if (body?.step === "guest") return await guestTrial(body, request, env);
     if (body?.step === "begin") {
       return await begin(body, env, origin);
@@ -220,7 +224,7 @@ async function verify(body, request, env, origin) {
         refresh_token: session.refresh_token,
       },
     },
-    [cleared, cookie(sealed, sessionDuration / 1000, sessionCookieName)],
+    [cleared, cookie(sealed, sessionDuration / 1000, sessionCookieName), cookie("",0,logoutCookieName)],
   );
 }
 
