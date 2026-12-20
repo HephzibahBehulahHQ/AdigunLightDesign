@@ -37,3 +37,10 @@ test("local search is bounded and reads project names without modifying or execu
   assert.deepEqual(searchProject(project," "),[]);assert.deepEqual(searchProject(project,null),[]);
   project.fixtures=Array.from({length:50},(_,i)=>({...project.fixtures[0],id:`fixture-${i}`}));assert.equal(searchProject(project,"studio").length,30);
 });
+test("account avatar is shown only for a signed-in owner and a bounded supported image URL",()=>{
+ const options={t:key=>translate("en",key),locale:"en",saved:false};
+ const user={id:"A",is_anonymous:false,avatar:"data:image/png;base64,AAAA"};
+ assert.match(topMenuMarkup({...options,user}),/class="account-header-avatar"/);
+ assert.ok(!topMenuMarkup({...options,user:{...user,is_anonymous:true}}).includes('class="account-header-avatar"'));
+ assert.ok(!topMenuMarkup({...options,user:{...user,avatar:'javascript:alert(1)'}}).includes('class="account-header-avatar"'));
+});

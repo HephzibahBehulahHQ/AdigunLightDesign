@@ -4,14 +4,14 @@ import {escapeHtml as esc} from "./html.js";
 const flows=new WeakMap();
 const activeDialogs=new WeakMap();
 
-export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,documentRef=document}){
+export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,onProfileChange,documentRef=document}){
   const existing=activeDialogs.get(account);
   if(existing?.open)return existing;
   const flow=flows.get(account) ?? {email:"",mode:"sign-in",waiting:false};
   flows.set(account,flow);
   const dialog=documentRef.createElement("dialog");
   activeDialogs.set(account,dialog);
-  let closed=false,retryTimer;
+  let closed=false,profileEpoch=0,retryTimer,view="profile",profileOwner=null,profileReady=false,profileAvailable=true,profileLoading=false,profileValue={displayName:"",avatar:""};
   dialog.setAttribute("data-account-dialog","");
   dialog.className="top-menu-dialog account-dialog";
   dialog.setAttribute("aria-label",t("accountTitle"));
@@ -25,6 +25,13 @@ export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,doc
     if(closed)return;
     const user=account.user;
     const cloud=Boolean(user && account.projects && getProject && onOpen);
+    if(profileOwner!==user?.id){profileOwner=user?.id;profileReady=false;profileAvailable=true;profileValue={displayName:"",avatar:""};}
+    if(user && account.profile && !profileReady && !profileLoading){
+      profileLoading=true;const owner=user.id,epoch=profileEpoch;
+      account.profile.read().then(value=>{if(closed || profileEpoch!==epoch || account.user?.id!==owner)return;profileValue=value;profileReady=true;onProfileChange?.(value,owner);render();}).catch(error=>{if(!closed && profileEpoch===epoch && account.user?.id===owner){profileReady=true;profileAvailable=false;render(t(error.message));}}).finally(()=>{if(profileEpoch===epoch){profileLoading=false;if(!closed && !profileReady && account.user)render();}});
+    }
+    const profileMarkup=account.profile?`<form data-account-profile>${profileValue.avatar?`<img class="account-avatar" src="${esc(profileValue.avatar)}" alt="${esc(t("profileImage"))}"/>`:""}<label>${t("profileName")}<input name="displayName" maxlength="120" value="${esc(profileValue.displayName)}" ${!profileReady || !profileAvailable?"disabled":""}/></label><label>${t("profileImage")}<input name="avatar" type="file" accept="image/png,image/jpeg,image/webp" ${!profileReady || !profileAvailable?"disabled":""}/></label><p>${t("profileImageLimit")}</p><button type="button" data-avatar-remove ${!profileReady || !profileAvailable?"disabled":""}>${t("profileRemoveImage")}</button><button ${!profileReady || !profileAvailable?"disabled":""}>${t("profileSave")}</button>${profileReady && !profileAvailable?`<button type="button" data-profile-retry>${t("profileRetry")}</button>`:""}</form>`:"";
+    const signedIn=`<p>${esc(user?.email ?? "")}</p>${view==="projects"?`<button data-account-profile-view>${t("profileBack")}</button>`:profileMarkup}${cloud && view!=="projects"?`<button data-account-projects>${t("cloudProjects")}</button>`:""}<button data-account-signout>${t("authSignOut")}</button>`;
     const tabs=mode!=="reset-password" && !waiting ? `<div class="account-tabs"><button type="button" data-account-mode="sign-in" aria-pressed="${mode==="sign-in"}">${t("authSignIn")}</button><button type="button" data-account-mode="register" aria-pressed="${mode==="register"}">${t("authRegister")}</button></div>` : "";
     const credentials=waiting ? `<form data-account-code><label>${t("authCode")}<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6,10}" maxlength="10" /></label><button>${t("authVerifyCode")}</button><button type="button" data-account-restart>${t("authStartAgain")}</button></form>` : `<form data-account-signin><label>${t("authEmail")}<input name="email" type="email" autocomplete="username" required maxlength="254" value="${esc(email)}" /></label><label>${t(mode==="reset-password" ? "authNewPassword" : "authPassword")}<input name="password" type="password" autocomplete="${mode==="reset-password" || mode==="register" ? "new-password" : "current-password"}" required minlength="12" maxlength="256" /></label><button type="button" data-account-password aria-pressed="false">${t("authShowPassword")}</button>${mode==="reset-password" ? `<button value="reset-password">${t("authSendCode")}</button><button type="button" data-account-restart>${t("authBackToSignIn")}</button>` : `<button value="${mode}">${t(mode==="register" ? "authRegister" : "authSignIn")}</button><button type="button" data-account-reset>${t("authForgotPassword")}</button>`}</form>`;
     const feedback=()=>dialog.querySelector("[data-account-error]");
@@ -42,7 +49,7 @@ export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,doc
         };tick();retryTimer=setInterval(tick,1000);retryTimer?.unref?.();
       }
     };
-    dialog.innerHTML=`<form method="dialog"><button aria-label="${esc(t("close"))}" class="menu-dialog-close">×</button></form><h2>${t("accountTitle")}</h2>${!account.configured ? `<p>${t("authUnavailable")}</p>` : user ? `<p>${esc(user.email)}</p><button data-account-signout>${t("authSignOut")}</button>` : tabs+credentials}${cloud ? cloudProjectsMarkup(t) : ""}<p role="status" aria-live="polite" data-account-error></p>`;
+    dialog.innerHTML=`<form method="dialog"><button aria-label="${esc(t("close"))}" class="menu-dialog-close">×</button></form><p class="account-product-name">AdigunLightDesign</p><h2>${t("accountTitle")}</h2>${!account.configured ? `<p>${t("authUnavailable")}</p>` : user ? signedIn : tabs+credentials}${cloud && view==="projects" ? cloudProjectsMarkup(t) : ""}<p role="status" aria-live="polite" data-account-error></p>`;
     feedback().textContent=message;
     if(flow.retryAt>Date.now())report({message:"authCodeWait"});
     dialog.querySelectorAll("[data-account-mode]").forEach(button=>button.onclick=()=>{email=dialog.querySelector("[data-account-signin]")?.elements.email.value ?? email;mode=button.dataset.accountMode;render();});
@@ -92,12 +99,40 @@ export function openAccountDialog({account,t,getProject,onOpen,beforeSignOut,doc
       try{if(beforeSignOut && !await beforeSignOut()){signOut.disabled=false;return;}await account.signOut();waiting=false;email="";mode="sign-in";remember();dialog.close();}
       catch(error){feedback().textContent=t(error.message);signOut.disabled=false;}
     };
-    if(cloud)bindCloudProjects(dialog,{projects:account.projects,t,getProject,onOpen});
+    const projectsButton=dialog.querySelector("[data-account-projects]");
+    if(projectsButton)projectsButton.onclick=()=>{view="projects";render();};
+    const profileButton=dialog.querySelector("[data-account-profile-view]");
+    if(profileButton)profileButton.onclick=()=>{view="profile";render();};
+    const profileForm=dialog.querySelector("[data-account-profile]");
+    if(profileForm){
+      const retry=dialog.querySelector("[data-profile-retry]");if(retry)retry.onclick=()=>{profileReady=false;profileAvailable=true;render();};
+      profileForm.elements.displayName.oninput=()=>{profileValue.displayName=profileForm.elements.displayName.value;};
+      const image=profileForm.elements.avatar;
+      image.onchange=async()=>{
+        const owner=account.user?.id,epoch=profileEpoch,file=image.files?.[0];if(!file)return;
+        if(!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size>256000){feedback().textContent=t("profileInvalid");image.value="";return;}
+        try{
+          const bytes=new Uint8Array(await file.arrayBuffer());
+          const valid=file.type==="image/png"?bytes.slice(0,8).join(",")==="137,80,78,71,13,10,26,10":file.type==="image/jpeg"?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP";
+          if(!valid)throw Error("profileInvalid");
+          const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(Error("profileInvalid"));reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file);});
+          if(closed || profileEpoch!==epoch || account.user?.id!==owner)return;profileValue.avatar=data;render();
+        }catch(error){if(!closed && profileEpoch===epoch && account.user?.id===owner)feedback().textContent=t(error.message);}
+      };
+      dialog.querySelector("[data-avatar-remove]").onclick=()=>{profileValue.avatar="";render();};
+      profileForm.onsubmit=async event=>{
+        event.preventDefault();const owner=account.user?.id,epoch=profileEpoch;
+        profileForm.querySelectorAll("button").forEach(button=>{button.disabled=true;});
+        try{const saved=await account.profile.save(profileValue);if(!closed && profileEpoch===epoch && account.user?.id===owner){profileValue=saved;onProfileChange?.(saved,owner);render(t("profileSaved"));}}
+        catch(error){if(!closed && profileEpoch===epoch && account.user?.id===owner)render(t(error.message));}
+      };
+    }
+    if(cloud && view==="projects")bindCloudProjects(dialog,{projects:account.projects,t,getProject,onOpen});
     if(flow.busy)dialog.querySelectorAll("button:not(.menu-dialog-close)").forEach(button=>{button.disabled=true;});
   }
 
   dialog.refreshAccountFlow=()=>{({email,mode,waiting}=flow);render(flow.message);};
-  const unsubscribe=account.subscribe?.(()=>{waiting=false;email="";mode="sign-in";render();});
+  const unsubscribe=account.subscribe?.(()=>{profileEpoch++;profileLoading=false;waiting=false;email="";mode="sign-in";render();});
   render();
   documentRef.body.append(dialog);
   dialog.showModal();

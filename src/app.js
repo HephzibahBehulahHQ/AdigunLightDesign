@@ -75,6 +75,7 @@ import { commitTransaction, redoTransaction, undoTransaction } from "./domain/hi
 
 const deviceProjects=createDeviceProjectStore();
 let workspaceOwner=null;
+let profilePresentation=null;
 const preferencesKey = "adigunlightdesign/preferences-v1";
 const app = document.querySelector("#app");
 let landingPreview;
@@ -152,7 +153,7 @@ function showGuestAccess() {
   panel.setAttribute("aria-label", t("accountTitle"));
   const message = guestStatus === "checking" ? "guestChecking" : guestStatus === "unavailable" ? "guestUnavailable" : "guestExpired";
   panel.innerHTML = `<div class="panel"><h2 aria-live="polite">${t(message)}</h2><button type="button">${t("accountTitle")}</button></div>`;
-  panel.querySelector("button").onclick = () => openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut});
+  panel.querySelector("button").onclick = () => openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut,onProfileChange:acceptProfilePresentation});
   if (guestStatus === "unavailable") {
     const retry = document.createElement("button");
     retry.type = "button";
@@ -227,6 +228,14 @@ function loadProject() {
   return sample ?? createStudioMoodProject();
 }
 function t(key) { return translate(preferences.locale, key); }
+function acceptProfilePresentation(value,owner){
+  if(account.user?.id!==owner || workspaceOwner!==owner)return;
+  profilePresentation={owner,...value};render();
+}
+function accountPresentation(){
+  const user=account.user;if(!user)return null;
+  return profilePresentation?.owner===user.id?{...user,...profilePresentation}:user;
+}
 function updateRoomTourButton(playing) {
   const button=document.querySelector("#play-room-tour");
   if (!button) return;
@@ -840,7 +849,7 @@ function render() {
       </a>${companyBrandsMarkup()}</div>
       <div class="product-lockup"><strong>Adigun <span>Light</span> Design</strong><small>COLOR + LIGHT STUDIO</small></div>
       <div class="header-project-context" aria-label="${esc(t("project"))}: ${esc(project.name)} / ${esc(t("sceneHeader"))} ${String(displayedSceneNumber).padStart(2,"0")}"><span>${esc(project.name)}</span><b aria-hidden="true">•</b><span>${t("sceneHeader")} ${String(displayedSceneNumber).padStart(2,"0")}</span></div>
-      ${topMenuMarkup({t,locale:preferences.locale,saved:projectPersisted,user:account.user})}<button id="theme" type="button" hidden aria-label="${t("appearance")}"></button>
+      ${topMenuMarkup({t,locale:preferences.locale,saved:projectPersisted,user:accountPresentation()})}<button id="theme" type="button" hidden aria-label="${t("appearance")}"></button>
     </header>
     <nav class="module-nav" aria-label="${t("appModules")}"><a class="product-landing-return" href="#top" aria-label="Back to AdigunLightDesign landing" title="Back to AdigunLightDesign landing">←</a><div class="workspace-modules">${nav}</div>${commandMenusMarkup}</nav>
     <main id="workspace" class="editor-layout" tabindex="-1">
@@ -1120,7 +1129,7 @@ function render() {
     composer.classList.add("bot-composer");
     composer.closest(".floating-bot").append(composer);
   }
-  cleanupTopMenu=bindTopMenu({project,t,onAccount:()=>openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut}),onSelect(result){
+  cleanupTopMenu=bindTopMenu({project,t,onAccount:()=>openAccountDialog({account,t,getProject:()=>project,onOpen:openCloudProject,beforeSignOut:prepareAccountSignOut,onProfileChange:acceptProfilePresentation}),onSelect(result){
     stopPlayback();
     if(result.kind==="fixture"){preferences.fixtureId=result.id;preferences.inspectorMode="fixture";preferences.view="light";}
     else if(result.kind==="cue")preferences.cueId=result.id;
@@ -1746,7 +1755,8 @@ account.subscribe(identity=>{
     // Preserve the previous canvas under its previous owner before clearing it.
     // It is recoverable only after explicitly reopening that owner's draft.
     if(projectDirty)deviceProjects.preserveDraft(workspaceOwner,project);
-    workspaceOwner=nextOwner;
+    workspaceOwner=nextOwner;profilePresentation=null;
+    if(nextOwner && account.profile)void account.profile.read().then(value=>acceptProfilePresentation(value,nextOwner)).catch(()=>{});
     workspaceGeneration++;
     stopPlayback();imageAssets.clear();luxService.clearProject();
     luxProposal=null;luxConfirmationPending=false;paletteVersionId=null;

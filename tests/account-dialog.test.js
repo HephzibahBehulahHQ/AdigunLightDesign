@@ -44,3 +44,20 @@ test("duplicate form submissions share one active request instead of sending two
  await s.form.onsubmit({preventDefault(){}});assert.equal(calls,1);
  release();await first;assert.equal(s.password.value,"");
 });
+test("returning to the same user never installs an old profile response from a previous identity epoch",async()=>{
+ const s=surface();let listener,resolveOld,reads=0,user={id:"A",email:"a@example.invalid"};const accepted=[];
+ const account={configured:true,get user(){return user},subscribe(fn){listener=fn;return()=>{}},profile:{read(){reads++;return reads===1?new Promise(resolve=>{resolveOld=resolve;}):Promise.resolve({displayName:"Current A",avatar:""});}}};
+ openAccountDialog({account,t:key=>translate("en",key),documentRef:s.documentRef,onProfileChange:value=>accepted.push(value.displayName)});
+ user={id:"B",email:"b@example.invalid"};listener(user);
+ user={id:"A",email:"a@example.invalid"};listener(user);
+ resolveOld({displayName:"Stale A",avatar:""});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(reads,3);assert.deepEqual(accepted,["Current A"]);assert.ok(!s.dialog.innerHTML.includes("Stale A"));assert.ok(s.dialog.innerHTML.includes("Current A"));
+});
+test("failed profile loading cannot enable a blank overwrite and offers an explicit retry",async()=>{
+ const s=surface(),account={configured:true,user:{id:"A",email:"a@example.invalid"},profile:{read:async()=>{throw Error("cloudRequestFailed");}}};
+ openAccountDialog({account,t:key=>translate("en",key),documentRef:s.documentRef});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(s.dialog.innerHTML,/name="displayName"[^>]+disabled/);assert.match(s.dialog.innerHTML,/data-profile-retry/);
+ assert.equal(s.error.textContent,translate("en","cloudRequestFailed"));
+});
