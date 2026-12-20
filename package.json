@@ -10,7 +10,8 @@
     "build": "node scripts/build.mjs",
     "serve:lux": "node server/start-lux.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint --deny-warnings src server scripts tests type-tests"
+    "lint": "oxlint --deny-warnings src server scripts tests type-tests",
+    "verify:account-profile": "node scripts/verify-account-profile.mjs"
   },
   "engines": {
     "node": ">=24"

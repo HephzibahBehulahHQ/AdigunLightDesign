@@ -34,6 +34,7 @@
     "development/account-rollout/README.md",
     "development/account-rollout/desktop.png",
     "development/account-rollout/mobile.png",
+    "development/account-rollout/profile-fixture.html",
     "development/account-rollout/profile-mobile.png",
     "development/cinematic-native-evidence.json",
     "development/cinematic-preview.md",
@@ -110,6 +111,7 @@
     "scripts/lightdesign-reviewed-release.mjs",
     "scripts/product-release-gate.mjs",
     "scripts/test-private-account-sql.py",
+    "scripts/verify-account-profile.mjs",
     "scripts/verify-studio.mjs",
     "server/http-host.js",
     "server/lux-endpoint.js",
@@ -337,6 +339,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "d997817002fd004bf6aa812b00621a38b7ec5521c545b57126ab7557d196d9e5",
+  "sha256": "7eeaf75aac334c8f4d3f9a494a60f052fe81c32b6554f1abc57780e71bed7f93",
   "authorizationEvidence": "Owner renewed merge/deployment direction and root centrally applied profile DDL381e08 and policy followup5c4e42 on2026-12-20 after scoped review. No existing source approval copied; root owns release-window coordination."
 }

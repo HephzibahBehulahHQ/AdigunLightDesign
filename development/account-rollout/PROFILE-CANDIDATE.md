@@ -10,11 +10,13 @@ This branch is separate from the bounded account/device release in PR320. It add
 
 ## Verification
 
-- 28 targeted profile/account/device/cloud/Worker/header model tests passed, including profile limits, owner-bound persisted values, unavailable schema, stale results and safe avatar presentation.
-- Full Node suite: 356 passed, 0 failed. Lint, typecheck, project contract and configured production build passed.
+- 30 targeted profile/account/device/cloud/Worker/header model tests passed, including profile limits, owner-bound persisted values, unavailable schema, stale results and safe avatar presentation.
+- Full Node suite: 358 passed, 0 failed. Lint, typecheck, project contract and configured production build passed.
 - Actual anonymous PostgREST request to the product profiles endpoint returned HTTP401 / code42501 with no returned rows; no credential, email request or private record was used. This confirms anonymous denial, not two-user authenticated isolation.
 - `python scripts/test-private-account-sql.py` passed against real PostgreSQL16 in a disposable network-isolated container using fixture identities. It loads the actual existing product-account/projects/session policies plus the proposed profile migration, then verifies A/B listing/direct reads, forbidden cross-owner update/delete/insert, revision checks, profile isolation, anonymous/unverified-session denial and unauthenticated-role denial. Container removed after the run. This does not constitute a hosted Supabase or real-email acceptance test.
 
 - Actual component/CSS browser fixture: 37 checks passed across EN/DE/YO/PCM, dark/light and 1440/390 widths, including profile save, real decoded PNG preview/save/removal, account-change clearing, separate Projects view and cloud copy/delete confirmation. Fixture transport is synthetic and clearly labelled; no mail or hosted save occurred. Screenshot: [profile-mobile.png](profile-mobile.png).
 
 Pending: real two-account backend/mail journeys, production avatar/profile and project round trips, complete native workspace account-switch acceptance and final source-approved release gates. Current verified main is integrated. Do not reuse the previous source fingerprint or represent this branch as production complete.
+
+Reproduce the actual component/CSS fixture checks with `npm run verify:account-profile` after installing the configured Playwright browser. This runs in normal CI alongside the existing native Studio/cinematic checks; it never sends real email. Identity-epoch and failed-read regression tests additionally prevent stale A→B→A responses and blank overwrites after service failure.
