@@ -329,6 +329,6 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "df0540a4b7214de5c0f40cabb54ee70706b0d72ca9004e39ac32bedb49d9ceff",
+  "sha256": "6c276f5bd2d71a48a493647f4265f59c4c465fd85b1a1a060e2fd93b88a7f531",
   "authorizationEvidence": "Owner renewed merge/deployment instruction relayed by root on 2026-12-20; this supersedes only the old unseen-preview permission condition, not any unrun functional/security test."
 }
