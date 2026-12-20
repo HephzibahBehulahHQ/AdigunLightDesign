@@ -66,6 +66,21 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: npm run verify:studio
 
+      - name: Reject a superseded production source before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          EXPECTED_SOURCE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch(`https://api.github.com/repos/${process.env.GH_REPOSITORY}/git/ref/heads/main`, {
+            headers: {Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json'}
+          });
+          if (!response.ok) throw new Error('Cannot verify current production source; publishing stays blocked.');
+          const current = await response.json();
+          if (current.object?.sha !== process.env.EXPECTED_SOURCE) throw new Error('This source was superseded on main; refusing stale deployment.');
+          NODE
+
       - name: Deploy production Worker and static assets
         uses: cloudflare/wrangler-action@2ef9f398b9175c68f953e40d679493850d640a85
         with:
