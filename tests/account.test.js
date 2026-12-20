@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createAccount,sharedSupabaseUrl} from "../src/cloud/account.js";
 const key="sb_publishable_test_configuration_only";
-function fixture({signOutError=null,productVerified=true}={}){
+function fixture({signOutError=null,productVerified=true,documentImpl}={}){
   let event,verified={id:"registered-test-user",is_anonymous:false,email:"test@example.invalid"},options,url,scope,unsubscribed=false;
-  const account=createAccount({publishableKey:key,fetchImpl:async(_url,{body})=>Response.json(JSON.parse(body).step==="begin"?{step:"verify"}:JSON.parse(body).step==="sign-out"?{step:"signed-out"}:{step:"signed-in",remainingMs:43200000,session:{access_token:"test",refresh_token:"test"}}),clientFactory:(endpoint,publishable,config)=>{url=endpoint;options=config;assert.equal(publishable,key);return {rpc:async(name)=>{assert.equal(name,"adigunlightdesign_has_verified_product_session");return {data:productVerified,error:null};},auth:{onAuthStateChange:callback=>{event=callback;return {data:{subscription:{unsubscribe(){unsubscribed=true;}}}};},getUser:async()=>({data:{user:verified},error:null}),setSession:async()=>({error:null}),signOut:async config=>{scope=config.scope;return {error:signOutError};},stopAutoRefresh(){}}};}});
+  const account=createAccount({documentImpl,publishableKey:key,fetchImpl:async(_url,{body})=>Response.json(JSON.parse(body).step==="begin"?{step:"verify"}:JSON.parse(body).step==="sign-out"?{step:"signed-out"}:{step:"signed-in",remainingMs:43200000,session:{access_token:"test",refresh_token:"test"}}),clientFactory:(endpoint,publishable,config)=>{url=endpoint;options=config;assert.equal(publishable,key);return {rpc:async(name)=>{assert.equal(name,"adigunlightdesign_has_verified_product_session");return {data:productVerified,error:null};},auth:{onAuthStateChange:callback=>{event=callback;return {data:{subscription:{unsubscribe(){unsubscribed=true;}}}};},getUser:async()=>({data:{user:verified},error:null}),setSession:async()=>({error:null}),signOut:async config=>{scope=config.scope;return {error:signOutError};},stopAutoRefresh(){}}};}});
   return {account,get options(){return options;},get url(){return url;},get scope(){return scope;},get unsubscribed(){return unsubscribed;},set verified(value){verified=value;},emit:(name,session)=>event(name,session)};
 }
 test("account remains unavailable without public configuration and rejects secret-shaped keys",async()=>{
@@ -48,4 +48,8 @@ test("logout invalidates a delayed OTP response before it can reinstall an old i
  let resolveCode;
  const account=createAccount({publishableKey:key,fetchImpl:async(_url,{body})=>JSON.parse(body).step==="verify"?new Promise(resolve=>{resolveCode=resolve;}):Response.json({step:"signed-out"}),clientFactory:()=>({auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null}),setSession:async()=>{throw Error("stale session installed");},stopAutoRefresh(){}}})});
  const verifying=account.verifyCode("12345678");await account.signOut();resolveCode(Response.json({step:"signed-in",remainingMs:43200000,session:{access_token:"stale",refresh_token:"stale"}}));await assert.rejects(verifying,/authSignInFailed/);assert.equal(account.user,null);account.dispose();
+});
+
+test("another tab's durable logout deny clears an already verified in-memory identity before restoration returns",async()=>{
+ const documentImpl={cookie:""},f=fixture({documentImpl}),updates=[];f.account.subscribe(value=>updates.push(value));await f.account.verifyCode("12345678");assert.equal(f.account.user.id,"registered-test-user");documentImpl.cookie="__Host-adigunlightdesign-local-logout=1";assert.equal(await f.account.restoreSession(),null);assert.equal(f.account.user,null);assert.equal(updates.at(-1),null);await assert.rejects(f.account.requireUser(),/authRequired/);f.account.dispose();
 });

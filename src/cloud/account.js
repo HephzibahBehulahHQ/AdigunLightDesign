@@ -31,7 +31,8 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
   }
   const emit=()=>{for(const listener of listeners)listener(user ? {...user} : null);};
   function verify(){
-    if(!client || disposed || logoutBlocked())return Promise.resolve(null);
+    if(!client || disposed)return Promise.resolve(null);
+    if(logoutBlocked()){cancelRestoration();clearIdentity(true);return Promise.resolve(null);}
     if(pending)return pending;
     const version=generation;
     const operation=(async()=>{
@@ -65,7 +66,8 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     registeredTimer?.unref?.();
   }
   function restoreSession(){
-    if(!client||disposed||logoutBlocked())return Promise.resolve(null);
+    if(!client||disposed)return Promise.resolve(null);
+    if(logoutBlocked()){cancelRestoration();clearIdentity(true);return Promise.resolve(null);}
     if(restoring)return restoring;
     const revision=authRevision,requestedAt=Date.now(),controller=new AbortController();restoreController=controller;
     const timer=setTimeout(()=>controller.abort(),15000);timer?.unref?.();
