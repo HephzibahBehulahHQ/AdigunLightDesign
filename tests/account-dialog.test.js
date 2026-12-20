@@ -6,7 +6,7 @@ function surface(){
   const handlers={},button={disabled:false},password={value:"test-only-password"},error={},signOut={};let focused=false;
   const form={elements:{email:{value:"test@example.invalid"},password},querySelectorAll:()=>[button]};
   const codeForm={elements:{code:{value:"12345678"}},querySelectorAll:()=>[button]};
-  const dialog={innerHTML:"",setAttribute(){},showModal(){},addEventListener:(event,handler)=>handlers[event]=handler,close(){this.closed=true;handlers.close();},remove(){this.removed=true;},querySelector(selector){if(selector==="[data-account-error]")return error;if(selector==="[data-account-code]")return this.innerHTML.includes("data-account-code")?codeForm:null;if(selector==="[data-account-signin]")return this.innerHTML.includes("data-account-signin")?form:null;return this.innerHTML.includes("data-account-signout")?signOut:null;}};
+  const dialog={innerHTML:"",querySelectorAll:()=>[],setAttribute(){},showModal(){},addEventListener:(event,handler)=>handlers[event]=handler,close(){this.closed=true;handlers.close();},remove(){this.removed=true;},querySelector(selector){if(selector==="[data-account-error]")return error;if(selector==="[data-account-code]")return this.innerHTML.includes("data-account-code")?codeForm:null;if(selector==="[data-account-signin]")return this.innerHTML.includes("data-account-signin")?form:null;return selector==="[data-account-signout]" && this.innerHTML.includes("data-account-signout")?signOut:null;}};
   return {documentRef:{createElement:()=>dialog,body:{append(){}},querySelector:()=>({focus(){focused=true;}})},dialog,form,codeForm,password,error,button,signOut,get focused(){return focused;}};
 }
 test("failed sign-in clears the password reports localized error and preserves the form",async()=>{
@@ -16,4 +16,31 @@ test("failed sign-in clears the password reports localized error and preserves t
 test("successful sign-in closes the panel returns focus and never renders the password",async()=>{
   const s=surface();let signedIn=false;openAccountDialog({account:{configured:true,user:null,begin:async(mode,email,password)=>{assert.equal(mode,"sign-in");assert.equal(email,"test@example.invalid");assert.equal(password,"test-only-password");},verifyCode:async code=>{assert.equal(code,"12345678");signedIn=true;return "signed-in";}},t:key=>translate("en",key),documentRef:s.documentRef});
   assert.ok(!s.dialog.innerHTML.includes("test-only-password"));await s.form.onsubmit({preventDefault(){}});assert.equal(signedIn,false);assert.match(s.dialog.innerHTML,/data-account-code/);await s.codeForm.onsubmit({preventDefault(){}});assert.equal(signedIn,true);assert.equal(s.password.value,"");assert.equal(s.dialog.closed,true);assert.equal(s.dialog.removed,true);assert.equal(s.focused,true);
+});
+test("closing and reopening the same account preserves its active code step without another email request",async()=>{
+  const first=surface();let calls=0;
+  const account={configured:true,user:null,begin:async()=>{calls++;}};
+  openAccountDialog({account,t:key=>translate("en",key),documentRef:first.documentRef});
+  await first.form.onsubmit({preventDefault(){}});
+  first.dialog.close();
+  const second=surface();openAccountDialog({account,t:key=>translate("en",key),documentRef:second.documentRef});
+  assert.match(second.dialog.innerHTML,/data-account-code/);
+  assert.equal(calls,1);
+  assert.ok(!second.dialog.innerHTML.includes("test-only-password"));
+});
+test("a different account client does not inherit the previous code step",async()=>{
+  const first=surface(),firstAccount={configured:true,user:null,begin:async()=>{}};
+  openAccountDialog({account:firstAccount,t:key=>translate("en",key),documentRef:first.documentRef});
+  await first.form.onsubmit({preventDefault(){}});first.dialog.close();
+  const other=surface();openAccountDialog({account:{configured:true,user:null},t:key=>translate("en",key),documentRef:other.documentRef});
+  assert.match(other.dialog.innerHTML,/data-account-signin/);
+  assert.ok(!other.dialog.innerHTML.includes("data-account-code"));
+});
+test("duplicate form submissions share one active request instead of sending two codes",async()=>{
+ const s=surface();let calls=0,release;
+ const account={configured:true,user:null,begin:()=>{calls++;return new Promise(resolve=>{release=resolve;});}};
+ openAccountDialog({account,t:key=>translate("en",key),documentRef:s.documentRef});
+ const first=s.form.onsubmit({preventDefault(){}});
+ await s.form.onsubmit({preventDefault(){}});assert.equal(calls,1);
+ release();await first;assert.equal(s.password.value,"");
 });

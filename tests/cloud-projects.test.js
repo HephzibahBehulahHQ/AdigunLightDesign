@@ -76,6 +76,7 @@ test("account guard blocks guest cloud requests and rejects stale results after 
   await assert.rejects(account.projects.list(),/authRequired/);
   assert.equal(requests,0);
   identity={id:owner,is_anonymous:false};
+  await account.restoreSession();
   const pending=account.projects.list();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(requests,1);

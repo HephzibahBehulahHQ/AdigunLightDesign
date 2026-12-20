@@ -1100,3 +1100,18 @@ body:not(.studio-route) .studio-shell { display:none; }
 .studio-guest-gate { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:1rem; background:#0b1221ed; color:#f7f9ff; }
 .studio-guest-gate .panel { max-width:34rem; padding:1.5rem; background:#182338; }
 .studio-guest-gate button { margin-inline-end:.5rem; }
+
+/* Account steps stay centred; the menu positioning rule must not move this modal. */
+.top-menu-dialog.account-dialog { inset:0; margin:auto; width:min(420px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:22px; border-radius:20px; }
+.account-dialog form:not([method="dialog"]) { display:grid; gap:12px; }
+.account-dialog input { width:100%; min-width:0; min-height:44px; }
+.account-dialog button { min-height:40px; white-space:normal; }
+.account-dialog .menu-dialog-close { position:sticky; top:0; z-index:1; min-width:40px; background:var(--panel); }
+.account-tabs { display:flex; gap:6px; margin:14px 0; }
+.account-tabs button { flex:1; }
+.account-tabs button[aria-pressed="true"] { border-color:var(--cyan); color:var(--cyan); }
+.account-dialog [data-account-error] { overflow-wrap:anywhere; }
+.account-dialog button { border:1px solid var(--line); background:var(--navy); color:var(--text); border-radius:8px; padding:9px 12px; }
+.account-dialog button:focus-visible { outline:3px solid var(--cyan); outline-offset:2px; }
+.account-dialog button[value] { background:var(--cyan); color:#071520; font-weight:700; }
+.account-dialog .menu-dialog-close { border:0; background:var(--panel); }
