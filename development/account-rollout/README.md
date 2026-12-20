@@ -12,6 +12,8 @@ First-product implementation candidate for the owner's cross-product proposal. `
 - Sign-out with unsaved changes requires device-save, native-download or cancellation. Cloud operation identity is captured before session restore, rejecting a changed owner before dispatch; late results retain the existing guard.
 - Four locale dictionaries updated; cloud copy uses an explicit “Save to my cloud” destination.
 
+The existing production concurrency group remains serial (`cancel-in-progress: false`). A new fail-closed check immediately before publishing compares the validated source to current main, refusing a superseded source. Actual release windows still require coordination with other active agents.
+
 ## Evidence and limits
 
 `desktop.png` and `mobile.png` show the **actual dialog component and product CSS in a clearly labelled synthetic account fixture**. They are not real authentication or a production preview. 36 browser assertions passed across 1440/390/320 widths and EN/DE/YO/PCM: centred bounds, close visibility, password visibility, preserved code step without another request, wrong code and successful fixture transition. No page errors.
