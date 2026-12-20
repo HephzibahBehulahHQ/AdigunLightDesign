@@ -78,3 +78,40 @@ rejection, read/malformed-claim failure and claim-write failure on this source.
 A new exact-source bounded v4 authority covers this urgent known-leak correction,
 not the earlier approval or all canonical pending evidence. Full two-real-account
 hosted acceptance and unified destination chooser remain pending.
+
+## Unified native Save chooser (separate bounded source v5)
+
+Manual Save requires an actual project name and selected destination. Browser
+persistence is labelled **Save in this browser**. The one native-file choice is
+**Save on this device…** when the browser supports showSaveFilePicker, invoked
+synchronously from the user's submit action; otherwise it is **Download a file**
+with browser-controlled location text. A successful writable close is a file-save
+acknowledgement; an ordinary download request is only “Download started”, does not
+claim disk persistence, and does not automatically continue replacing unsaved work.
+Cancellation/write failure leaves the native document unchanged. Native format is
+.ald.json, with the actual 5,000,000-byte import/save limit and no truncation.
+
+The cloud choice calls the existing real verified-account project store. The
+explicitly linked/opened record uses its actual row/revision for update; otherwise
+the chooser identifies a new private cloud record. Every unrelated native open,
+recovery/import/new workspace clears the old target before installing the new
+native document. Explicit Account Projects Update reattaches the selected target;
+server native-ID and revision checks remain enforced. The Account Projects copy
+and update controls delegate to the same named chooser in the production app.
+
+**Save as a separate copy** alone assigns a new independent native project ID.
+Normal rename preserves identity; browser/cloud lists and actual document metadata
+use the selected title. A selected file/cloud action does not additionally write a
+browser project, and file operations never create a hidden cloud record.
+
+Ordinary focus revalidation conceals dialogs and canvas until the owner is
+verified, retaining same-owner dialogs so an OS picker can return. Actual identity
+changes/pagehide still close private dialogs, clear state and invalidate callbacks.
+A real verified owner is checked again after picker selection before a writable
+is opened. The existing document-only guest quarantine remains in force.
+
+Capability/helper tests use explicitly synthetic writable/picker objects to prove
+synchronous invocation, cancel/error/owner-change handling and truthful fallback;
+they are not evidence of an actual operating-system file picker acceptance.
+Native UI fixture transport remains labelled synthetic. Real two-account HTTP/mail
+privacy and owner-operated OS file-picker acceptance remain centrally pending.

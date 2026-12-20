@@ -1123,3 +1123,4 @@ body:not(.studio-route) .studio-shell { display:none; }
 
 body.account-owner-check #app { visibility:hidden; pointer-events:none; }
 body.account-owner-check::before { content:attr(data-account-check-message); position:fixed; inset:0; display:grid; place-content:center; background:var(--navy); color:var(--text); z-index:2000; }
+body.account-owner-check dialog { visibility:hidden; pointer-events:none; }
