@@ -64,6 +64,13 @@ export function createCloudProjectStore({client,withUser}) {
         return record(row);
       });
     },
+    remove(id,revision){
+      if(!Number.isSafeInteger(revision) || revision<1)throw new Error("cloudConflict");
+      return withUser(async owner=>{
+        const row=await response(table().delete().eq("id",projectId(id)).eq("owner_id",owner).eq("revision",revision).select("id").maybeSingle());
+        if(!row)throw new Error("cloudConflict");return row.id;
+      });
+    },
     open(id) {
       return withUser(async owner=>{
         const row=await response(table().select("document").eq("id",projectId(id))

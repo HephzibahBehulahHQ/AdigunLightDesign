@@ -1,3 +1,4 @@
+import {createProfileStore} from "./profile.js";
 import {createCloudProjectStore} from "./projects.js";
 export const sharedSupabaseUrl="https://fqcbfnktdvqojyezxeis.supabase.co";
 
@@ -97,20 +98,19 @@ export function createAccount({publishableKey="",clientFactory,fetchImpl=globalT
     if(event==="SIGNED_OUT" || !session)clearIdentity(Boolean(user||registeredDeadline));
     else setTimeout(()=>{if(registeredDeadline>Date.now()&&activeToken)void verify();},0);
   }).data.subscription;
-  const projects=typeof client?.schema==="function" ? createCloudProjectStore({
-    client,
-    async withUser(operation){
-      const expectedUser=user?.id;
-      const identity=await requireIdentity();
-      if(!expectedUser || identity.id!==expectedUser)throw new Error("cloudSessionChanged");
-      const version=generation;
-      const result=await operation(identity.id);
-      if(disposed || generation!==version || user?.id!==identity.id) throw new Error("cloudSessionChanged");
-      return result;
-    }
-  }) : null;
+  async function withUser(operation){
+    const expectedUser=user?.id;
+    const identity=await requireIdentity();
+    if(!expectedUser || identity.id!==expectedUser)throw new Error("cloudSessionChanged");
+    const version=generation;
+    const result=await operation(identity.id);
+    if(disposed || generation!==version || user?.id!==identity.id)throw new Error("cloudSessionChanged");
+    return result;
+  }
+  const projects=typeof client?.schema==="function"?createCloudProjectStore({client,withUser}):null;
+  const profile=typeof client?.schema==="function"?createProfileStore({client,withUser}):null;
   return {
-    projects,
+    projects,profile,
     get configured(){return client!==null;},
     get user(){return user ? {...user} : null;},
     get sessionEnded(){return sessionEnded;},

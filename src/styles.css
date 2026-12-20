@@ -1115,3 +1115,5 @@ body:not(.studio-route) .studio-shell { display:none; }
 .account-dialog button:focus-visible { outline:3px solid var(--cyan); outline-offset:2px; }
 .account-dialog button[value] { background:var(--cyan); color:#071520; font-weight:700; }
 .account-dialog .menu-dialog-close { border:0; background:var(--panel); }
+
+.account-avatar { width:64px; height:64px; border-radius:50%; object-fit:cover; }
