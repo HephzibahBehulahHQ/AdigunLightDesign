@@ -1,23 +1,8 @@
 {
   "product": "AdigunLightDesign",
-  "authorization": "owner-bounded-cross-tab-logout-lightdesign-20261220-v6",
-  "scope": "NEW urgent confirmed cross-tab logout correction: shared deny markers cancel restoration and revoke already-verified in-memory identity before returning. Actual two-page same-browser synthetic recovery/Back tests and source regression; separate ROOT-applied projects grant restoration source/receipt and isolated PostgreSQL proof. No provider replay, no hosted two-real-account privacy certification; all canonical pending evidence remains pending.",
-  "reviewedPackage": "7821fb9e271a11478cc4550f318898b2ede79625",
-  "allowedPending": [
-    "cinematic-clean",
-    "educational-product-truth",
-    "native-learning",
-    "functional-controls",
-    "native-studio-data",
-    "four-languages-themes",
-    "standalone-files-build",
-    "backend-ownership",
-    "privacy-auth",
-    "licensed-media",
-    "responsive-accessibility-motion",
-    "free-services",
-    "interactive-owner-review"
-  ],
+  "authorization": "owner-bounded-public-seo-pwa-sitemap-lightdesign-20261230-v2",
+  "scope": "Public canonical SEO metadata, robots.txt and sitemap.xml discovery, Chrome-installable PWA manifest/icons, and static response headers; no runtime or account behavior changes.",
+  "sha256": "30b145f4cd13e87ff9ab22f7d1727de13213354328e5f1275f1dc6940821cb59",
   "files": [
     ".github/workflows/ci.yml",
     ".github/workflows/deploy-cloudflare.yml",
@@ -86,6 +71,8 @@
     "package-lock.json",
     "package.json",
     "public/.well-known/hb-product.json",
+    "public/app-icon-192.png",
+    "public/app-icon-512.png",
     "public/assets/cinema/Pexels-license.txt",
     "public/assets/cinema/Rajdhani-OFL.txt",
     "public/assets/cinema/Rajdhani-SemiBold.ttf",
@@ -107,6 +94,9 @@
     "public/demos/lightdesign-native-studio-provenance.json",
     "public/demos/lighting-tour.vtt",
     "public/demos/lighting-tour.webm",
+    "public/manifest.webmanifest",
+    "public/robots.txt",
+    "public/sitemap.xml",
     "scripts/build.mjs",
     "scripts/check-project.mjs",
     "scripts/lightdesign-reviewed-release.mjs",
@@ -343,6 +333,19 @@
     "type-tests/domain-contracts.ts",
     "wrangler.toml"
   ],
-  "sha256": "bdfcf9266ddbe4cc0bf1daed36cdf8dce6c9359e7f7c091de753e286ac229b8e",
-  "authorizationEvidence": "Owner renewed merge/deployment direction and root centrally applied profile DDL381e08 and policy followup5c4e42 on2026-12-20 after scoped review. No existing source approval copied; root owns release-window coordination."
+  "allowedPending": [
+    "backend-ownership",
+    "cinematic-clean",
+    "educational-product-truth",
+    "four-languages-themes",
+    "free-services",
+    "functional-controls",
+    "interactive-owner-review",
+    "licensed-media",
+    "native-learning",
+    "native-studio-data",
+    "privacy-auth",
+    "responsive-accessibility-motion",
+    "standalone-files-build"
+  ]
 }
