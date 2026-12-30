@@ -19,6 +19,7 @@ const contentSecurityPolicy={
   }
 };
 await build({configFile:false,base:"./",publicDir:false,plugins:[contentSecurityPolicy],define:{__ALD_SUPABASE_PUBLISHABLE_KEY__:JSON.stringify(publishableKey)},build:{outDir:"dist",emptyOutDir:true,sourcemap:false}});
+for (const file of ["manifest.webmanifest","app-icon-192.png","app-icon-512.png","sitemap.xml","robots.txt"]) cpSync(`public/${file}`,`dist/${file}`);
 cpSync("public/.well-known","dist/.well-known",{recursive:true});
 cpSync("public/assets/corporate","dist/assets/corporate",{recursive:true});
 cpSync("public/demos","dist/demos",{recursive:true});
